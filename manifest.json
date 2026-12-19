@@ -1,7 +1,7 @@
 {
-  "name": "Hynorq — Multi-Venue QR Menu & POS",
+  "name": "Hynorq Universal — Multi-Category QR POS & OS",
   "short_name": "Hynorq",
-  "description": "5-Panel QR Menu PWA (Customer, KDS, Cashier, Owner, Super Admin) for Restaurants, Cafes, Dhabas & Hotels.",
+  "description": "5-Panel Universal QR Menu, Booking, Service Queue, Retail POS, KDS & Billing PWA.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

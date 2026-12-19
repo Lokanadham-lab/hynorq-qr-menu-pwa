@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hynorq — Bulk &amp; Single Table QR Sticker Generator</title>
+  <title>Hynorq — Universal QR Sticker Generator</title>
   <link rel="icon" type="image/png" href="favicon.png" />
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f1f5f9; margin: 0; padding: 20px; text-align: center; }
     .controls {
-      max-width: 640px; margin: 0 auto 20px; background: #fff; padding: 16px;
+      max-width: 660px; margin: 0 auto 20px; background: #fff; padding: 16px;
       border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
       display: flex; flex-direction: column; gap: 10px;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    input { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; }
+    input, select { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.92rem; }
     .btn { background: #f97316; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.92rem; }
     .btn-dark { background: #0f172a; }
     .sticker-grid {
@@ -48,12 +48,20 @@
 </head>
 <body>
   <div class="controls">
-    <h2 style="margin:0;">Hynorq Bulk Table QR Sticker Generator</h2>
-    <input id="baseUrl" type="url" placeholder="Your PWA URL (e.g. https://hynorq-qr-menu-pwa.vercel.app/index.html)" />
+    <h2 style="margin:0;">Hynorq Universal QR Sticker Generator</h2>
+    <input id="baseUrl" type="url" placeholder="Your PWA URL" />
     <div class="row">
-      <input id="tablePrefix" type="text" placeholder="Prefix (optional, e.g. T)" style="width:130px;" />
-      <input id="startNum" type="number" value="1" min="1" placeholder="From" style="width:90px;" />
-      <input id="endNum" type="number" value="6" min="1" placeholder="To" style="width:90px;" />
+      <select id="slotLabel">
+        <option value="TABLE">Restaurant / Cafe (TABLE)</option>
+        <option value="ROOM">Hotel / Resort (ROOM)</option>
+        <option value="TOKEN">Salon / Clinic / Queue (TOKEN)</option>
+        <option value="COUNTER">Retail / Pharmacy / Mart (COUNTER)</option>
+        <option value="BAY">Auto / Garage / Wash (BAY)</option>
+        <option value="BOOTH">Event / Stall / Expo (BOOTH)</option>
+      </select>
+      <input id="tablePrefix" type="text" placeholder="Prefix (e.g. T, R, Q)" style="width:120px;" />
+      <input id="startNum" type="number" value="1" min="1" style="width:80px;" />
+      <input id="endNum" type="number" value="6" min="1" style="width:80px;" />
     </div>
     <div class="row">
       <button class="btn" onclick="generateStickers()">Generate A4 Sheet</button>
@@ -61,32 +69,31 @@
     </div>
     <a href="index.html" style="font-size:0.85rem;color:#2563eb;">← Back to Hynorq App</a>
   </div>
-
   <div class="sticker-grid" id="sticker-grid"></div>
-
   <script>
     document.getElementById('baseUrl').value = window.location.href.replace('sticker-generator.html', 'index.html');
     function generateStickers() {
       const base = document.getElementById('baseUrl').value.trim();
+      const label = document.getElementById('slotLabel').value;
       const prefix = document.getElementById('tablePrefix').value.trim();
       const start = Math.max(1, parseInt(document.getElementById('startNum').value, 10) || 1);
       const end = Math.max(start, Math.min(start + 49, parseInt(document.getElementById('endNum').value, 10) || start));
       const grid = document.getElementById('sticker-grid');
       let html = '';
       for (let i = start; i <= end; i++) {
-        const tbl = prefix + i;
-        const targetUrl = base + (base.includes('?') ? '&' : '?') + 'table=' + encodeURIComponent(tbl);
+        const slot = prefix + i;
+        const targetUrl = base + (base.includes('?') ? '&' : '?') + 'slot=' + encodeURIComponent(slot) + '&table=' + encodeURIComponent(slot);
         const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(targetUrl);
         html += `
           <div class="sticker">
             <img class="logo" src="icon-192.png" alt="Hynorq Logo" />
             <h2>HYNORQ</h2>
-            <div style="font-size:0.7rem;color:#94a3b8;">SMART QR MENU &amp; POS</div>
-            <div class="table-badge">TABLE • ${tbl}</div>
-            <div style="font-weight:700;font-size:0.95rem;">SCAN TO ORDER</div>
-            <div style="font-size:0.82rem;color:#fbbf24;">టేబుల్ నుండి ఆర్డర్ చేయండి</div>
-            <div class="qr-box"><img src="${qrSrc}" width="150" height="150" alt="QR Table ${tbl}" /></div>
-            <div class="sticker-footer">Scan to Order • Powered by <strong>Lokanadh Digital Services</strong></div>
+            <div style="font-size:0.7rem;color:#94a3b8;">UNIVERSAL QR OS &amp; POS</div>
+            <div class="table-badge">${label} • ${slot}</div>
+            <div style="font-weight:700;font-size:0.95rem;">SCAN TO ORDER / BOOK</div>
+            <div style="font-size:0.82rem;color:#fbbf24;">స్కాన్ చేసి ఆర్డర్ లేదా బుకింగ్ చేయండి</div>
+            <div class="qr-box"><img src="${qrSrc}" width="150" height="150" alt="QR ${slot}" /></div>
+            <div class="sticker-footer">Powered by <strong>Lokanadh Digital Services</strong> • 7013094050</div>
           </div>
         `;
       }

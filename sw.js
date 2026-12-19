@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hynorq-pwa-v9';
+const CACHE_NAME = 'hynorq-pwa-v12';
 const ASSETS = [
   './',
   './index.html',
