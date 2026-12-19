@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hynorq | QR Menu, KDS &amp; Billing OS</title>
+  <title>Hynorq Enterprise | QR Menu, KDS &amp; Billing OS</title>
   <meta name="application-name" content="Hynorq" />
   <meta name="apple-mobile-web-app-title" content="Hynorq" />
-  <meta name="description" content="Hynorq — Smart 5-Panel QR Menu &amp; Ordering Platform for Restaurants, Cafes, Dhabas &amp; Hotels." />
+  <meta name="description" content="Hynorq — Enterprise 5-Panel QR Menu &amp; POS Platform for Restaurants, Cafes, Dhabas &amp; Hotels." />
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -22,25 +23,29 @@
       --border: #e2e8f0;
       --green: #16a34a;
       --red: #dc2626;
+      --blue: #2563eb;
+      --amber: #d97706;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #f1f5f9; color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     header {
       background: var(--bg); color: #fff; padding: 12px 16px;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(0,0,0,0.25);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand img { width: 38px; height: 38px; border-radius: 9px; }
-    .brand h1 { font-size: 1.15rem; letter-spacing: 0.5px; }
+    .brand h1 { font-size: 1.15rem; letter-spacing: 0.6px; }
     .brand span { font-size: 0.72rem; color: #cbd5e1; display: block; }
     nav { display: flex; gap: 6px; flex-wrap: wrap; }
     nav button {
       background: #334155; color: #e2e8f0; border: none; padding: 7px 12px;
       border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s;
     }
+    nav button:hover { background: #475569; }
     nav button.active { background: var(--accent); color: #fff; }
-    main { max-width: 1100px; width: 100%; margin: 16px auto; padding: 0 12px 80px; flex: 1; }
+    main { max-width: 1140px; width: 100%; margin: 16px auto; padding: 0 12px 105px; flex: 1; }
     .panel { display: none; }
     .panel.active { display: block; }
     .card {
@@ -49,27 +54,54 @@
     }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .space-between { justify-content: space-between; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+    .stat-box strong { display: block; font-size: 1.25rem; color: var(--bg); margin-top: 4px; }
+    .stat-box small { color: var(--muted); font-size: 0.78rem; }
     .btn {
       background: var(--accent); color: #fff; border: none; padding: 8px 14px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
     }
     .btn:hover { background: var(--accent-dark); }
+    .btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
     .btn-dark { background: var(--bg); }
     .btn-green { background: var(--green); }
     .btn-red { background: var(--red); }
+    .btn-blue { background: var(--blue); }
+    .btn-amber { background: var(--amber); }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    input, select {
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+    input, select, textarea {
       padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 0.9rem; outline: none;
+      font-size: 0.88rem; outline: none;
     }
+    input:focus, select:focus { border-color: var(--accent); }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
     .veg { background: #dcfce7; color: #166534; }
     .nonveg { background: #fee2e2; color: #991b1b; }
+    .soldout { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .dinein { background: #e0f2fe; color: #075985; }
+    .takeaway { background: #f3e8ff; color: #6b21a8; }
     .status-pending { background: #fef3c7; color: #92400e; }
     .status-preparing { background: #dbeafe; color: #1e40af; }
     .status-ready { background: #dcfce7; color: #166534; }
     .status-paid { background: #f1f5f9; color: #475569; }
+    .status-cancelled { background: #fee2e2; color: #991b1b; text-decoration: line-through; }
+    .note-box { background: #fffbeb; border-left: 3px solid #f59e0b; padding: 6px 10px; font-size: 0.82rem; color: #92400e; margin-top: 6px; border-radius: 4px; }
+    .review-card { background: linear-gradient(135deg, #0f172a, #1e293b); color: #fff; border: 2px solid var(--accent); }
+    .chip-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 12px; border-radius: 99px; background: #e2e8f0; color: #334155;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; border: none;
+    }
+    .chip.active { background: var(--bg); color: #fff; }
+    .order-type-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .order-type-toggle button {
+      border: none; padding: 7px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      background: #f8fafc; color: #475569;
+    }
+    .order-type-toggle button.active { background: var(--bg); color: #fff; }
     footer {
       text-align: center; padding: 14px; font-size: 0.8rem; color: var(--muted);
       border-top: 1px solid var(--border); background: #fff;
@@ -77,11 +109,25 @@
     .cart-bar {
       position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); color: #fff;
       padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;
-      z-index: 40; box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
+      z-index: 40; box-shadow: 0 -2px 12px rgba(0,0,0,0.25); flex-wrap: wrap; gap: 8px;
     }
     .hidden { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; margin-right: 5px; }
+    .sync-dot.online { background: #22c55e; }
+    .toast {
+      position: fixed; top: 72px; right: 16px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); z-index: 100; border-left: 4px solid var(--accent);
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      header, nav, .cart-bar, footer, .no-print, .toast { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
   </style>
 </head>
 <body>
@@ -90,7 +136,7 @@
       <img src="icon-192.png" alt="Hynorq" />
       <div>
         <h1>HYNORQ</h1>
-        <span id="header-subtitle">Smart QR Menu &amp; POS</span>
+        <span id="header-subtitle"><span id="sync-dot" class="sync-dot"></span>Smart QR Menu &amp; POS</span>
       </div>
     </div>
     <nav>
@@ -104,53 +150,148 @@
   </header>
 
   <main>
+    <!-- CUSTOMER PANEL -->
     <section id="panel-customer" class="panel active">
       <div class="card row space-between">
         <div>
           <h2 id="cust-venue-name">Sri Sai Tiffin &amp; Coffee Hub</h2>
-          <small style="color:var(--muted);" id="cust-venue-type">Restaurant • Scan to Order</small>
+          <small style="color:var(--muted);" id="cust-venue-type">Tiffin &amp; Cafe • Scan to Order</small>
         </div>
         <div class="row">
-          <label for="table-no"><strong>Table:</strong></label>
-          <input id="table-no" type="text" value="1" style="width:65px;text-align:center;" />
+          <div class="order-type-toggle">
+            <button id="type-dinein" class="active" onclick="setOrderType('Dine-In')">🍽️ Dine-In</button>
+            <button id="type-takeaway" onclick="setOrderType('Takeaway')">🛍️ Takeaway</button>
+          </div>
+          <div id="table-select-wrap" class="row">
+            <label for="table-no"><strong>Table:</strong></label>
+            <select id="table-no" style="min-width:90px;text-align:center;"></select>
+          </div>
         </div>
       </div>
 
+      <!-- Post-Order Live Status Tracker & Google Review Card -->
+      <div id="cust-thankyou-card" class="card review-card hidden">
+        <div class="row space-between">
+          <div>
+            <h3 id="thankyou-title">Order Placed! 🎉</h3>
+            <p style="font-size:0.86rem;color:#cbd5e1;margin-top:4px;" id="thankyou-sub">Your food is being prepared. Thank you for ordering with Hynorq!</p>
+          </div>
+          <div class="row">
+            <span id="cust-live-status" class="badge status-pending">Pending</span>
+            <a id="cust-review-link" href="#" target="_blank" class="btn hidden" style="text-decoration:none;">⭐ Rate on Google</a>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('cust-thankyou-card').classList.add('hidden')">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-UPI Quick Pay Card -->
+      <div id="cust-upi-card" class="card hidden" style="border:2px solid var(--green);background:#f0fdf4;">
+        <div class="row space-between">
+          <div>
+            <strong>⚡ Instant UPI Pay Ready</strong>
+            <div style="font-size:0.84rem;color:#166534;" id="cust-upi-text"></div>
+          </div>
+          <div class="row">
+            <a id="cust-upi-btn" href="#" class="btn btn-green" style="text-decoration:none;">Pay via UPI App</a>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('cust-upi-card').classList.add('hidden')">Hide</button>
+          </div>
+        </div>
+      </div>
+
+            <!-- Quick Category Chips & Filters -->
+      <div class="card">
+        <div id="cat-chips" class="chip-bar" style="margin-bottom:10px;"></div>
+        <div class="row">
+          <select id="veg-filter" onchange="renderCustomerMenu()">
+            <option value="All">Veg &amp; Non-Veg</option>
+            <option value="Veg">Veg Only</option>
+            <option value="Non-Veg">Non-Veg Only</option>
+          </select>
+          <input id="search-menu" type="text" placeholder="Search items (e.g. Dosa, Biryani)..." oninput="renderCustomerMenu()" style="flex:1;min-width:160px;" />
+          <input id="promo-code-input" type="text" placeholder="Promo Code (e.g. SAVE10)" style="width:170px;text-transform:uppercase;" oninput="updateCartBar()" />
+        </div>
+      </div>
+
+      <!-- Customer Cook Note & Stamprivo Loyalty -->
       <div class="card row">
-        <select id="cat-filter" onchange="renderCustomerMenu()">
-          <option value="All">All Categories</option>
-        </select>
-        <select id="veg-filter" onchange="renderCustomerMenu()">
-          <option value="All">Veg &amp; Non-Veg</option>
-          <option value="Veg">Veg Only</option>
-          <option value="Non-Veg">Non-Veg Only</option>
-        </select>
-        <input id="search-menu" type="text" placeholder="Search items..." oninput="renderCustomerMenu()" style="flex:1;min-width:140px;" />
+        <input id="order-note" type="text" placeholder="Cook note (e.g. Less spicy, No onion, Extra chutney)" style="flex:2;min-width:200px;" />
+        <input id="customer-phone" type="tel" maxlength="10" placeholder="Phone for Stamprivo Loyalty (optional)" style="flex:1;min-width:190px;" />
       </div>
 
       <div id="customer-menu-grid" class="grid"></div>
     </section>
 
+    <!-- KDS PANEL -->
     <section id="panel-kds" class="panel">
       <div class="card row space-between">
-        <h2>Hynorq KDS — Kitchen Display</h2>
-        <button class="btn btn-outline" onclick="renderKDS()">Refresh</button>
+        <div>
+          <h2>Hynorq KDS — Kitchen Display</h2>
+          <small style="color:var(--muted);">Real-time tickets • Prep timers • Sound alerts</small>
+        </div>
+        <div class="row">
+          <button class="btn btn-outline" id="kds-sound-btn" onclick="toggleKdsSound()">🔔 Sound: ON</button>
+          <button class="btn btn-outline" onclick="lockPanel('kds')">Lock</button>
+          <button class="btn" onclick="renderKDS()">Refresh</button>
+        </div>
       </div>
-      <div id="kds-orders-grid" class="grid"></div>
+      <div id="kds-lock" class="card">
+        <p style="margin-bottom:8px;">Enter KDS PIN (Demo: <strong>2222</strong> or Owner PIN):</p>
+        <div class="row">
+          <input id="kds-pin-input" type="password" placeholder="PIN" />
+          <button class="btn" onclick="unlockKDS()">Unlock</button>
+        </div>
+      </div>
+      <div id="kds-content" class="hidden">
+        <div id="kds-orders-grid" class="grid"></div>
+      </div>
     </section>
 
+    <!-- CASHIER PANEL -->
     <section id="panel-cashier" class="panel">
       <div class="card row space-between">
-        <h2>Hynorq Pay — Cashier &amp; Settlement</h2>
-        <button class="btn btn-outline" onclick="renderCashier()">Refresh</button>
+        <div>
+          <h2>Hynorq Pay — Cashier &amp; Settlement</h2>
+          <small style="color:var(--muted);">Split Cash/UPI • Discounts • KOT Print • Daily Sales Report</small>
+        </div>
+        <div class="row no-print">
+          <button class="btn btn-outline" onclick="lockPanel('cashier')">Lock</button>
+          <button class="btn btn-blue" onclick="exportSalesCSV()">Export CSV</button>
+          <button class="btn btn-dark" onclick="window.print()">Print Report</button>
+          <button class="btn" onclick="renderCashier()">Refresh</button>
+        </div>
       </div>
-      <div id="cashier-orders-list"></div>
+      <div id="cashier-lock" class="card">
+        <p style="margin-bottom:8px;">Enter Cashier PIN (Demo: <strong>1111</strong> or Owner PIN):</p>
+        <div class="row">
+          <input id="cashier-pin-input" type="password" placeholder="PIN" />
+          <button class="btn" onclick="unlockCashier()">Unlock</button>
+        </div>
+      </div>
+      <div id="cashier-content" class="hidden">
+        <div class="card">
+          <div class="row space-between">
+            <h3>Sales Summary</h3>
+            <select id="cashier-status-filter" onchange="renderCashier()" class="no-print">
+              <option value="All">All Orders</option>
+              <option value="Active">Active (Unpaid)</option>
+              <option value="Paid">Paid Only</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="stats-grid" id="sales-summary-grid"></div>
+        </div>
+        <div id="cashier-orders-list"></div>
+      </div>
     </section>
 
+    <!-- OWNER PANEL -->
     <section id="panel-owner" class="panel">
       <div class="card row space-between">
         <h2>Hynorq OS — Owner Panel</h2>
-        <button class="btn btn-outline" onclick="lockPanel('owner')">Lock</button>
+        <div class="row">
+          <button class="btn btn-blue btn-sm" onclick="exportBackupJSON()">Backup JSON</button>
+          <button class="btn btn-outline" onclick="lockPanel('owner')">Lock</button>
+        </div>
       </div>
       <div id="owner-lock" class="card">
         <p style="margin-bottom:8px;">Enter Owner PIN (Demo: <strong>1234</strong>):</p>
@@ -160,6 +301,67 @@
         </div>
       </div>
       <div id="owner-content" class="hidden">
+        <div class="card">
+          <h3>Max Automation Engine</h3>
+          <div class="row" style="margin-top:10px;">
+            <label class="row" style="font-size:0.85rem;">
+              <input type="checkbox" id="auto-promo-chk" onchange="saveAutomationSettings()" /> Auto-Apply Active Promo
+            </label>
+            <label class="row" style="font-size:0.85rem;">
+              <input type="checkbox" id="auto-kds-chk" onchange="saveAutomationSettings()" /> Auto-KDS Prep Routing
+            </label>
+            <label class="row" style="font-size:0.85rem;">
+              <input type="checkbox" id="auto-upi-chk" onchange="saveAutomationSettings()" /> Auto-UPI Intent on Order
+            </label>
+            <label class="row" style="font-size:0.85rem;">
+              <input type="checkbox" id="auto-review-chk" onchange="saveAutomationSettings()" /> Auto-Review Redirect on Paid
+            </label>
+            <label class="row" style="font-size:0.85rem;">
+              <input type="checkbox" id="auto-eod-chk" onchange="saveAutomationSettings()" /> Auto-EOD Backup &amp; CSV
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <label style="font-size:0.82rem;">Polling Sync (sec):</label>
+            <input id="auto-poll-sec" type="number" min="5" max="120" value="15" style="width:85px;" onchange="saveAutomationSettings()" />
+            <label style="font-size:0.82rem;">Auto-Archive Paid (min):</label>
+            <input id="auto-archive-min" type="number" min="0" max="1440" value="60" style="width:85px;" onchange="saveAutomationSettings()" />
+            <button class="btn btn-dark btn-sm" onclick="runEODAutomationNow()">Run EOD Snapshot Now</button>
+          </div>
+          <small id="auto-status-msg" style="display:block;margin-top:8px;color:var(--muted);"></small>
+        </div>
+
+        <div class="card">
+          <h3>Venue Analytics — Top Selling Items</h3>
+          <div id="owner-analytics" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>Venue Settings, Promo &amp; Staff PINs</h3>
+          <div class="row" style="margin-top:10px;">
+            <input id="owner-review-url" type="url" placeholder="Google Review URL (https://g.page/r/...)" style="flex:2;min-width:220px;" />
+            <input id="owner-upi-id" type="text" placeholder="UPI ID (e.g. shop@upi)" style="flex:1;min-width:150px;" />
+            <input id="owner-gst-rate" type="number" step="0.5" placeholder="GST %" style="width:90px;" />
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <input id="owner-promo-code" type="text" placeholder="Promo Code (e.g. SAVE10)" style="width:150px;text-transform:uppercase;" />
+            <input id="owner-promo-pct" type="number" min="0" max="50" placeholder="Discount %" style="width:110px;" />
+            <input id="owner-pin-set" type="text" placeholder="Owner PIN" style="width:110px;" />
+            <input id="cashier-pin-set" type="text" placeholder="Cashier PIN" style="width:110px;" />
+            <input id="kds-pin-set" type="text" placeholder="KDS PIN" style="width:110px;" />
+            <button class="btn" onclick="saveVenueSettings()">Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Table Numbers Setup</h3>
+          <div class="row" style="margin-top:10px;">
+            <input id="owner-table-count" type="number" min="1" max="200" placeholder="Total Tables (e.g. 20)" style="width:180px;" />
+            <input id="owner-table-prefix" type="text" placeholder="Prefix (optional, e.g. T or VIP-)" style="width:190px;" />
+            <button class="btn" onclick="saveVenueTables()">Save Tables</button>
+          </div>
+          <div id="owner-tables-preview" class="row" style="margin-top:10px;"></div>
+        </div>
+
         <div class="card">
           <h3>Add Menu Item</h3>
           <div class="row" style="margin-top:10px;">
@@ -173,13 +375,15 @@
             <button class="btn" onclick="addMenuItem()">Add Item</button>
           </div>
         </div>
+
         <div class="card">
-          <h3>Current Menu</h3>
+          <h3>Current Menu (Sold-Out Toggle &amp; Inline Price Edit)</h3>
           <div id="owner-menu-table" style="overflow-x:auto;margin-top:8px;"></div>
         </div>
       </div>
     </section>
 
+    <!-- SUPER ADMIN PANEL -->
     <section id="panel-admin" class="panel">
       <div class="card row space-between">
         <h2>Hynorq OS — Super Admin</h2>
@@ -199,13 +403,37 @@
             <select id="venue-switcher" onchange="switchVenue(this.value)"></select>
           </div>
         </div>
+
         <div class="card">
           <h3>Add New Venue</h3>
           <div class="row" style="margin-top:10px;">
             <input id="new-venue-name" type="text" placeholder="Venue Name" />
             <input id="new-venue-upi" type="text" placeholder="UPI ID (e.g. shop@upi)" />
             <input id="new-venue-gst" type="number" value="5" placeholder="GST %" style="width:80px;" />
+            <input id="new-venue-review" type="url" placeholder="Google Review URL (optional)" style="flex:1;min-width:180px;" />
             <button class="btn" onclick="addVenue()">Create Venue</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Supabase Realtime Sync (Optional)</h3>
+          <p style="font-size:0.84rem;color:var(--muted);margin:6px 0 10px;">
+            Connect your Supabase Project URL and Anon Key to sync orders across Customer phones, KDS tablets, and Cashier screens in real time.
+          </p>
+          <div class="row">
+            <input id="sb-url" type="url" placeholder="https://your-project.supabase.co" style="flex:1;min-width:200px;" />
+            <input id="sb-key" type="password" placeholder="Supabase Anon Public Key" style="flex:1;min-width:200px;" />
+            <button class="btn btn-green" onclick="saveSupabaseConfig()">Connect &amp; Sync</button>
+            <button class="btn btn-outline" onclick="disconnectSupabase()">Disconnect</button>
+          </div>
+          <small id="sb-status" style="display:block;margin-top:8px;color:var(--muted);">Status: Local Offline Mode (localStorage)</small>
+        </div>
+
+        <div class="card">
+          <h3>Data Backup &amp; Restore</h3>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-blue" onclick="exportBackupJSON()">Download Full Backup (JSON)</button>
+            <input type="file" id="restore-file" accept=".json" onchange="restoreBackupJSON(event)" />
           </div>
         </div>
       </div>
@@ -214,10 +442,13 @@
 
   <div id="cart-bar" class="cart-bar hidden">
     <div>
-      <strong id="cart-count">0</strong> items • Total: <strong>₹<span id="cart-total">0</span></strong>
+      <strong id="cart-count">0</strong> items •
+      Subtotal: ₹<span id="cart-subtotal">0</span>
+      <span id="cart-discount-wrap" class="hidden" style="color:#4ade80;"> (-₹<span id="cart-discount">0</span>)</span>
+      • Total: <strong>₹<span id="cart-total">0</span></strong>
     </div>
     <div class="row">
-      <button class="btn btn-outline" onclick="clearCart()">Clear</button>
+      <button class="btn btn-outline btn-sm" onclick="clearCart()">Clear</button>
       <button class="btn" onclick="placeOrder()">Place Order</button>
     </div>
   </div>
@@ -230,29 +461,196 @@
     const DEFAULT_STATE = {
       activeVenueId: 'v1',
       venues: [
-        { id: 'v1', name: 'Sri Sai Tiffin & Coffee Hub', type: 'Tiffin & Cafe', upiId: 'srisai@upi', gst: 5, reviewUrl: '', ownerPin: '1234' },
-        { id: 'v2', name: 'Royal Spice Family Restaurant', type: 'Restaurant', upiId: 'royalspice@upi', gst: 5, reviewUrl: '', ownerPin: '1234' }
+        {
+          id: 'v1',
+          name: 'Sri Sai Tiffin & Coffee Hub',
+          type: 'Tiffin & Cafe',
+          upiId: 'srisai@upi',
+          gst: 5,
+          reviewUrl: '',
+          promoCode: 'SAVE10',
+          promoPct: 10,
+          ownerPin: '1234',
+          cashierPin: '1111',
+          kdsPin: '2222',
+          tableCount: 10,
+          tablePrefix: '',
+          tables: ['1','2','3','4','5','6','7','8','9','10']
+        },
+        {
+          id: 'v2',
+          name: 'Royal Spice Family Restaurant',
+          type: 'Restaurant',
+          upiId: 'royalspice@upi',
+          gst: 5,
+          reviewUrl: '',
+          promoCode: 'ROYAL5',
+          promoPct: 5,
+          ownerPin: '1234',
+          cashierPin: '1111',
+          kdsPin: '2222',
+          tableCount: 12,
+          tablePrefix: 'T',
+          tables: ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12']
+        }
       ],
       menu: [
-        { id: 'm1', venueId: 'v1', name: 'Idli (3 pcs)', category: 'Tiffin', price: 40, isVeg: true },
-        { id: 'm2', venueId: 'v1', name: 'Masala Dosa', category: 'Tiffin', price: 70, isVeg: true },
-        { id: 'm3', venueId: 'v1', name: 'Filter Coffee', category: 'Beverages', price: 25, isVeg: true },
-        { id: 'm4', venueId: 'v1', name: 'Pesarattu Upma', category: 'Tiffin', price: 80, isVeg: true },
-        { id: 'm5', venueId: 'v2', name: 'Chicken Dum Biryani', category: 'Biryani', price: 240, isVeg: false },
-        { id: 'm6', venueId: 'v2', name: 'Paneer Butter Masala', category: 'Curries', price: 210, isVeg: true }
+        { id: 'm1', venueId: 'v1', name: 'Idli (3 pcs)', category: 'Tiffin', price: 40, isVeg: true, available: true },
+        { id: 'm2', venueId: 'v1', name: 'Masala Dosa', category: 'Tiffin', price: 70, isVeg: true, available: true },
+        { id: 'm3', venueId: 'v1', name: 'Filter Coffee', category: 'Beverages', price: 25, isVeg: true, available: true },
+        { id: 'm4', venueId: 'v1', name: 'Pesarattu Upma', category: 'Tiffin', price: 80, isVeg: true, available: true },
+        { id: 'm5', venueId: 'v2', name: 'Chicken Dum Biryani', category: 'Biryani', price: 240, isVeg: false, available: true },
+        { id: 'm6', venueId: 'v2', name: 'Paneer Butter Masala', category: 'Curries', price: 210, isVeg: true, available: true }
       ],
       orders: []
     };
 
     let state = JSON.parse(localStorage.getItem('hynorq_state')) || DEFAULT_STATE;
     let cart = {};
+    let selectedCategory = 'All';
+    let orderType = 'Dine-In';
+    let lastOrderId = null;
+    let kdsSoundOn = true;
+    let sbClient = null;
+    let sbChannel = null;
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('table')) document.getElementById('table-no').value = params.get('table');
+    if (params.get('venue') && state.venues.some(v => v.id === params.get('venue'))) {
+      state.activeVenueId = params.get('venue');
+    }
 
-    function saveState() { localStorage.setItem('hynorq_state', JSON.stringify(state)); }
-    function getActiveVenue() { return state.venues.find(v => v.id === state.activeVenueId) || state.venues[0]; }
+    function showToast(msg) {
+      const old = document.querySelector('.toast');
+      if (old) old.remove();
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
 
+    function saveState() {
+      localStorage.setItem('hynorq_state', JSON.stringify(state));
+    }
+
+    function getActiveVenue() {
+      return state.venues.find(v => v.id === state.activeVenueId) || state.venues[0];
+    }
+
+    function setOrderType(type) {
+      orderType = type;
+      document.getElementById('type-dinein').classList.toggle('active', type === 'Dine-In');
+      document.getElementById('type-takeaway').classList.toggle('active', type === 'Takeaway');
+      document.getElementById('table-select-wrap').classList.toggle('hidden', type === 'Takeaway');
+    }
+
+    // --- KDS Sound Alert ---
+    function playOrderBeep() {
+      if (!kdsSoundOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
+      } catch (e) {}
+    }
+
+    function toggleKdsSound() {
+      kdsSoundOn = !kdsSoundOn;
+      document.getElementById('kds-sound-btn').textContent = kdsSoundOn ? '🔔 Sound: ON' : '🔕 Sound: OFF';
+      if (kdsSoundOn) playOrderBeep();
+    }
+
+    // --- Supabase Realtime Sync ---
+    function initSupabase() {
+      const cfg = JSON.parse(localStorage.getItem('hynorq_supabase') || 'null');
+      const dot = document.getElementById('sync-dot');
+      const statusEl = document.getElementById('sb-status');
+      if (!cfg || !cfg.url || !cfg.key || !window.supabase) {
+        if (dot) dot.classList.remove('online');
+        if (statusEl) statusEl.textContent = 'Status: Local Offline Mode (localStorage)';
+        return;
+      }
+      try {
+        document.getElementById('sb-url').value = cfg.url;
+        document.getElementById('sb-key').value = cfg.key;
+        sbClient = window.supabase.createClient(cfg.url, cfg.key);
+        if (dot) dot.classList.add('online');
+        if (statusEl) statusEl.textContent = 'Status: Connected to Supabase Realtime ✓';
+        if (sbChannel) sbClient.removeChannel(sbChannel);
+        sbChannel = sbClient
+          .channel('hynorq-orders')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+            pullOrdersFromSupabase(true);
+          })
+          .subscribe();
+        pullOrdersFromSupabase(false);
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Status: Connection error — check URL/Key';
+      }
+    }
+
+    async function pullOrdersFromSupabase(beepOnNew) {
+      if (!sbClient) return;
+      const venue = getActiveVenue();
+      const { data, error } = await sbClient
+        .from('orders')
+        .select('*')
+        .eq('venue_id', venue.id)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error || !data) return;
+      const prevCount = state.orders.filter(o => o.venueId === venue.id).length;
+      const mapped = data.map(r => ({
+        id: r.id,
+        venueId: r.venue_id,
+        tableNo: r.table_no,
+        orderType: r.order_type || 'Dine-In',
+        items: r.items || [],
+        subtotal: Number(r.subtotal),
+        discount: Number(r.discount || 0),
+        gst: Number(r.gst),
+        total: Number(r.total),
+        status: r.status,
+        note: r.note || '',
+        customerPhone: r.customer_phone || '',
+        cashPaid: Number(r.cash_paid || 0),
+        upiPaid: Number(r.upi_paid || 0),
+        createdAt: r.created_at,
+        time: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }));
+      const others = state.orders.filter(o => o.venueId !== venue.id);
+      state.orders = [...mapped, ...others];
+      saveState();
+      if (beepOnNew && mapped.length > prevCount) playOrderBeep();
+      updateCustomerLiveStatus();
+      renderKDS();
+      renderCashier();
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return showToast('Enter both Supabase URL and Anon Key');
+      localStorage.setItem('hynorq_supabase', JSON.stringify({ url, key }));
+      initSupabase();
+      showToast('Supabase Realtime connected!');
+    }
+
+    function disconnectSupabase() {
+      localStorage.removeItem('hynorq_supabase');
+      sbClient = null;
+      initSupabase();
+      showToast('Switched to Offline Mode');
+    }
+
+    // --- Navigation ---
     function switchPanel(name, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.getElementById('panel-' + name).classList.add('active');
@@ -265,7 +663,8 @@
         owner: 'Hynorq OS — Owner',
         admin: 'Hynorq OS — Super Admin'
       };
-      document.getElementById('header-subtitle').textContent = subs[name] || 'Smart QR Menu & POS';
+      const dotClass = sbClient ? 'sync-dot online' : 'sync-dot';
+      document.getElementById('header-subtitle').innerHTML = `<span id="sync-dot" class="${dotClass}"></span>${subs[name] || 'Smart QR Menu & POS'}`;
       if (name === 'customer') renderCustomerMenu();
       if (name === 'kds') renderKDS();
       if (name === 'cashier') renderCashier();
@@ -273,20 +672,47 @@
       if (name === 'admin') renderAdminVenues();
     }
 
+    // --- Tables ---
+    function getVenueTables(venue) {
+      if (Array.isArray(venue.tables) && venue.tables.length) return venue.tables;
+      const count = parseInt(venue.tableCount, 10) || 10;
+      const prefix = venue.tablePrefix || '';
+      return Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+    }
+
+    function syncTableDropdown(preferredTable) {
+      const venue = getActiveVenue();
+      const tables = getVenueTables(venue);
+      const sel = document.getElementById('table-no');
+      if (!sel) return;
+      const current = preferredTable || params.get('table') || sel.value || tables[0];
+      const options = tables.includes(current) ? tables : [current, ...tables];
+      sel.innerHTML = options.map(t => `<option value="${t}">${t}</option>`).join('');
+      sel.value = current;
+    }
+
+    // --- Customer Menu ---
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCustomerMenu();
+    }
+
     function renderCustomerMenu() {
       const venue = getActiveVenue();
       document.getElementById('cust-venue-name').textContent = venue.name;
       document.getElementById('cust-venue-type').textContent = venue.type + ' • Scan to Order';
+      syncTableDropdown();
       const venueItems = state.menu.filter(m => m.venueId === venue.id);
       const cats = ['All', ...new Set(venueItems.map(i => i.category))];
-      const catSelect = document.getElementById('cat-filter');
-      const currentCat = catSelect.value;
-      catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (cats.includes(currentCat)) catSelect.value = currentCat;
+      if (!cats.includes(selectedCategory)) selectedCategory = 'All';
+      document.getElementById('cat-chips').innerHTML = cats
+        .map(c => `<button class="chip ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>`)
+        .join('');
+
       const vegFilter = document.getElementById('veg-filter').value;
       const q = document.getElementById('search-menu').value.toLowerCase();
       const filtered = venueItems.filter(item => {
-        if (catSelect.value !== 'All' && item.category !== catSelect.value) return false;
+        if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
         if (vegFilter === 'Veg' && !item.isVeg) return false;
         if (vegFilter === 'Non-Veg' && item.isVeg) return false;
         if (q && !item.name.toLowerCase().includes(q)) return false;
@@ -295,17 +721,19 @@
       const grid = document.getElementById('customer-menu-grid');
       if (!filtered.length) { grid.innerHTML = '<div class="card">No items found.</div>'; return; }
       grid.innerHTML = filtered.map(item => {
+        const avail = item.available !== false;
         const qty = cart[item.id] || 0;
         return `
-          <div class="card row space-between">
+          <div class="card row space-between" style="opacity:${avail ? '1' : '0.6'};">
             <div>
               <span class="badge ${item.isVeg ? 'veg' : 'nonveg'}">${item.isVeg ? 'VEG' : 'NON-VEG'}</span>
+              ${!avail ? '<span class="badge soldout" style="margin-left:4px;">SOLD OUT</span>' : ''}
               <h3 style="margin:6px 0 2px;">${item.name}</h3>
               <div style="color:var(--muted);font-size:0.82rem;">${item.category} • <strong>₹${item.price}</strong></div>
             </div>
             <div class="row">
-              ${qty > 0 ? `<button class="btn btn-outline" onclick="updateCart('${item.id}', -1)">-</button><strong>${qty}</strong>` : ''}
-              <button class="btn" onclick="updateCart('${item.id}', 1)">+</button>
+              ${qty > 0 ? `<button class="btn btn-outline btn-sm" onclick="updateCart('${item.id}', -1)">-</button><strong>${qty}</strong>` : ''}
+              <button class="btn btn-sm" ${!avail ? 'disabled' : ''} onclick="updateCart('${item.id}', 1)">+</button>
             </div>
           </div>
         `;
@@ -321,107 +749,361 @@
 
     function clearCart() { cart = {}; renderCustomerMenu(); }
 
-    function updateCartBar() {
-      const ids = Object.keys(cart);
-      const bar = document.getElementById('cart-bar');
-      if (!ids.length) { bar.classList.add('hidden'); return; }
-      bar.classList.remove('hidden');
-      let count = 0, total = 0;
-      ids.forEach(id => {
+    function calcCartTotals() {
+      const venue = getActiveVenue();
+      let count = 0, subtotal = 0;
+      Object.keys(cart).forEach(id => {
         const item = state.menu.find(m => m.id === id);
-        if (item) { count += cart[id]; total += item.price * cart[id]; }
+        if (item) { count += cart[id]; subtotal += item.price * cart[id]; }
       });
-      document.getElementById('cart-count').textContent = count;
-      document.getElementById('cart-total').textContent = total.toFixed(0);
+      const enteredPromo = (document.getElementById('promo-code-input')?.value || '').trim().toUpperCase();
+      const promoActive = venue.promoCode && enteredPromo === venue.promoCode.toUpperCase() && Number(venue.promoPct) > 0;
+      const discount = promoActive ? +(subtotal * (Number(venue.promoPct) / 100)).toFixed(2) : 0;
+      const afterDisc = Math.max(0, subtotal - discount);
+      const gst = +(afterDisc * (Number(venue.gst || 0) / 100)).toFixed(2);
+      const total = +(afterDisc + gst).toFixed(2);
+      return { count, subtotal, discount, gst, total, promoActive };
     }
 
-    function placeOrder() {
+    function updateCartBar() {
+      const t = calcCartTotals();
+      const bar = document.getElementById('cart-bar');
+      if (!t.count) { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      document.getElementById('cart-count').textContent = t.count;
+      document.getElementById('cart-subtotal').textContent = t.subtotal.toFixed(0);
+      document.getElementById('cart-total').textContent = t.total.toFixed(2);
+      const discWrap = document.getElementById('cart-discount-wrap');
+      if (t.discount > 0) {
+        document.getElementById('cart-discount').textContent = t.discount.toFixed(2);
+        discWrap.classList.remove('hidden');
+      } else {
+        discWrap.classList.add('hidden');
+      }
+    }
+
+    function updateCustomerLiveStatus() {
+      if (!lastOrderId) return;
+      const o = state.orders.find(x => x.id === lastOrderId);
+      if (!o) return;
+      const badge = document.getElementById('cust-live-status');
+      if (badge) {
+        badge.textContent = o.status;
+        badge.className = 'badge status-' + o.status.toLowerCase();
+      }
+    }
+
+    async function placeOrder() {
       const venue = getActiveVenue();
-      const tableNo = document.getElementById('table-no').value || '1';
+      const tableNo = orderType === 'Takeaway' ? 'TAKEAWAY' : (document.getElementById('table-no').value || '1');
+      const note = document.getElementById('order-note').value.trim();
+      const customerPhone = document.getElementById('customer-phone').value.trim();
       const items = Object.keys(cart).map(id => {
         const m = state.menu.find(x => x.id === id);
         return { name: m.name, price: m.price, qty: cart[id] };
       });
       if (!items.length) return;
-      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const gst = +(subtotal * (venue.gst / 100)).toFixed(2);
-      const total = +(subtotal + gst).toFixed(2);
+      const t = calcCartTotals();
       const order = {
         id: 'ORD-' + Date.now().toString().slice(-5),
-        venueId: venue.id, tableNo, items, subtotal, gst, total, status: 'Pending',
+        venueId: venue.id,
+        tableNo,
+        orderType,
+        items,
+        subtotal: t.subtotal,
+        discount: t.discount,
+        gst: t.gst,
+        total: t.total,
+        status: 'Pending',
+        note,
+        customerPhone,
+        cashPaid: 0,
+        upiPaid: 0,
+        createdAt: new Date().toISOString(),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
+      lastOrderId = order.id;
       state.orders.unshift(order);
       saveState();
+      playOrderBeep();
+      if (sbClient) {
+        sbClient.from('orders').insert([{
+          id: order.id,
+          venue_id: order.venueId,
+          table_no: order.tableNo,
+          order_type: order.orderType,
+          items: order.items,
+          subtotal: order.subtotal,
+          discount: order.discount,
+          gst: order.gst,
+          total: order.total,
+          status: order.status,
+          note: order.note,
+          customer_phone: order.customerPhone
+        }]).catch(() => {});
+      }
       cart = {};
+      document.getElementById('order-note').value = '';
       renderCustomerMenu();
-      alert(`Order ${order.id} placed for Table ${tableNo}! Total: ₹${total}`);
+
+      const ty = document.getElementById('cust-thankyou-card');
+      document.getElementById('thankyou-title').textContent = `Order ${order.id} Placed! (${order.orderType === 'Takeaway' ? 'Takeaway' : 'Table ' + tableNo})`;
+      document.getElementById('thankyou-sub').textContent = `Total: ₹${order.total}${order.discount ? ' (Promo -₹' + order.discount + ')' : ''}${customerPhone ? ' • Stamprivo loyalty noted for ' + customerPhone : ''}`;
+      const revLink = document.getElementById('cust-review-link');
+      if (venue.reviewUrl) {
+        revLink.href = venue.reviewUrl;
+        revLink.classList.remove('hidden');
+      } else {
+        revLink.classList.add('hidden');
+      }
+      updateCustomerLiveStatus();
+      ty.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Order ${order.id} sent to kitchen!`);
+    }
+
+    // --- KDS ---
+    function unlockKDS() {
+      const v = getActiveVenue();
+      const pin = document.getElementById('kds-pin-input').value;
+      if (pin === (v.kdsPin || '2222') || pin === (v.ownerPin || '1234')) {
+        document.getElementById('kds-lock').classList.add('hidden');
+        document.getElementById('kds-content').classList.remove('hidden');
+        renderKDS();
+      } else showToast('Invalid KDS PIN');
+    }
+
+    function printKOT(id) {
+      const o = state.orders.find(x => x.id === id);
+      if (!o) return;
+      const w = window.open('', '', 'width=320,height=420');
+      w.document.write(`<pre style="font-family:monospace;font-size:13px;">
+*** HYNORQ KOT ***
+Order: ${o.id}
+Type:  ${o.orderType || 'Dine-In'}
+Table: ${o.tableNo}
+Time:  ${o.time}
+----------------------
+${o.items.map(i => `${i.qty} x ${i.name}`).join('
+')}
+----------------------
+${o.note ? 'NOTE: ' + o.note : ''}
+</pre>`);
+      w.document.close();
+      w.print();
     }
 
     function renderKDS() {
       const venue = getActiveVenue();
-      const active = state.orders.filter(o => o.venueId === venue.id && o.status !== 'Paid');
+      const active = state.orders.filter(o => o.venueId === venue.id && o.status !== 'Paid' && o.status !== 'Cancelled');
       const grid = document.getElementById('kds-orders-grid');
+      if (!grid) return;
       if (!active.length) { grid.innerHTML = '<div class="card">No active kitchen orders.</div>'; return; }
       grid.innerHTML = active.map(o => `
         <div class="card">
           <div class="row space-between">
-            <strong>${o.id} • Table ${o.tableNo}</strong>
+            <strong>${o.id} • ${o.tableNo}</strong>
+            <span class="badge ${o.orderType === 'Takeaway' ? 'takeaway' : 'dinein'}">${o.orderType || 'Dine-In'}</span>
+          </div>
+          <div class="row space-between" style="margin-top:4px;">
+            <small style="color:var(--muted);">🕒 ${o.time}</small>
             <span class="badge status-${o.status.toLowerCase()}">${o.status}</span>
           </div>
-          <small style="color:var(--muted);">${o.time}</small>
-          <ul style="margin:10px 0 12px 18px;">${o.items.map(i => `<li>${i.qty} × ${i.name}</li>`).join('')}</ul>
-          <div class="row">
-            ${o.status === 'Pending' ? `<button class="btn" onclick="setOrderStatus('${o.id}', 'Preparing')">Start Preparing</button>` : ''}
-            ${o.status === 'Preparing' ? `<button class="btn btn-green" onclick="setOrderStatus('${o.id}', 'Ready')">Mark Ready</button>` : ''}
+          <ul style="margin:10px 0 8px 18px;">${o.items.map(i => `<li><strong>${i.qty}×</strong> ${i.name}</li>`).join('')}</ul>
+          ${o.note ? `<div class="note-box">📝 ${o.note}</div>` : ''}
+          <div class="row" style="margin-top:10px;">
+            ${o.status === 'Pending' ? `<button class="btn btn-sm" onclick="setOrderStatus('${o.id}', 'Preparing')">Start Preparing</button>` : ''}
+            ${o.status === 'Preparing' ? `<button class="btn btn-green btn-sm" onclick="setOrderStatus('${o.id}', 'Ready')">Mark Ready</button>` : ''}
+            <button class="btn btn-outline btn-sm" onclick="printKOT('${o.id}')">🖨 KOT</button>
           </div>
         </div>
       `).join('');
     }
 
+    // --- Cashier & Sales Summary ---
+    function unlockCashier() {
+      const v = getActiveVenue();
+      const pin = document.getElementById('cashier-pin-input').value;
+      if (pin === (v.cashierPin || '1111') || pin === (v.ownerPin || '1234')) {
+        document.getElementById('cashier-lock').classList.add('hidden');
+        document.getElementById('cashier-content').classList.remove('hidden');
+        renderCashier();
+      } else showToast('Invalid Cashier PIN');
+    }
+
+    function renderSalesSummary(list) {
+      const paid = list.filter(o => o.status === 'Paid');
+      const totalSales = paid.reduce((s, o) => s + Number(o.total || 0), 0);
+      const totalGst = paid.reduce((s, o) => s + Number(o.gst || 0), 0);
+      const totalDisc = paid.reduce((s, o) => s + Number(o.discount || 0), 0);
+      const cashTotal = paid.reduce((s, o) => s + Number(o.cashPaid || 0), 0);
+      const upiTotal = paid.reduce((s, o) => s + Number(o.upiPaid || 0), 0);
+      const grid = document.getElementById('sales-summary-grid');
+      if (!grid) return;
+      grid.innerHTML = `
+        <div class="stat-box"><small>Total Orders</small><strong>${list.length} (${paid.length} Paid)</strong></div>
+        <div class="stat-box"><small>Paid Revenue</small><strong>₹${totalSales.toFixed(2)}</strong></div>
+        <div class="stat-box"><small>Cash Collected</small><strong>₹${cashTotal.toFixed(2)}</strong></div>
+        <div class="stat-box"><small>UPI Collected</small><strong>₹${upiTotal.toFixed(2)}</strong></div>
+        <div class="stat-box"><small>GST / Disc</small><strong>₹${totalGst.toFixed(0)} / -₹${totalDisc.toFixed(0)}</strong></div>
+      `;
+    }
+
     function renderCashier() {
       const venue = getActiveVenue();
-      const list = state.orders.filter(o => o.venueId === venue.id);
+      const all = state.orders.filter(o => o.venueId === venue.id);
+      renderSalesSummary(all);
+      const filter = document.getElementById('cashier-status-filter')?.value || 'All';
+      const list = all.filter(o => {
+        if (filter === 'Active') return o.status !== 'Paid' && o.status !== 'Cancelled';
+        if (filter === 'Paid') return o.status === 'Paid';
+        if (filter === 'Cancelled') return o.status === 'Cancelled';
+        return true;
+      });
       const el = document.getElementById('cashier-orders-list');
-      if (!list.length) { el.innerHTML = '<div class="card">No orders yet.</div>'; return; }
+      if (!el) return;
+      if (!list.length) { el.innerHTML = '<div class="card">No orders match filter.</div>'; return; }
       el.innerHTML = list.map(o => {
         const upiLink = `upi://pay?pa=${encodeURIComponent(venue.upiId)}&pn=${encodeURIComponent(venue.name)}&am=${o.total}&cu=INR`;
+        const reviewLine = venue.reviewUrl ? `
+Rate us on Google: ${venue.reviewUrl}` : '';
         const waText = encodeURIComponent(`Hynorq Receipt
 ${venue.name}
-Order: ${o.id} (Table ${o.tableNo})
-Total: ₹${o.total}
+Order: ${o.id} (${o.tableNo})
+Subtotal: ₹${o.subtotal}${o.discount ? `
+Discount: -₹${o.discount}` : ''}
+GST: ₹${o.gst}
+Total: ₹${o.total}${o.cashPaid || o.upiPaid ? `
+Cash: ₹${o.cashPaid || 0} | UPI: ₹${o.upiPaid || 0}` : ''}${reviewLine}
 Thank you!`);
         return `
-          <div class="card row space-between">
-            <div>
-              <strong>${o.id} • Table ${o.tableNo}</strong>
-              <span class="badge status-${o.status.toLowerCase()}" style="margin-left:6px;">${o.status}</span>
-              <div style="font-size:0.85rem;color:var(--muted);margin-top:4px;">
-                Subtotal: ₹${o.subtotal} | GST (${venue.gst}%): ₹${o.gst} | <strong>Total: ₹${o.total}</strong>
+          <div class="card">
+            <div class="row space-between">
+              <div>
+                <strong>${o.id} • ${o.tableNo}</strong>
+                <span class="badge ${o.orderType === 'Takeaway' ? 'takeaway' : 'dinein'}" style="margin-left:4px;">${o.orderType || 'Dine-In'}</span>
+                <span class="badge status-${o.status.toLowerCase()}" style="margin-left:4px;">${o.status}</span>
+                ${o.customerPhone ? `<span class="badge veg" style="margin-left:4px;">📱 ${o.customerPhone}</span>` : ''}
+                <div style="font-size:0.84rem;color:var(--muted);margin-top:4px;">
+                  Sub: ₹${o.subtotal}${o.discount ? ` | Disc: -₹${o.discount}` : ''} | GST: ₹${o.gst} | <strong>Total: ₹${o.total}</strong>
+                  ${o.status === 'Paid' ? ` • Cash: ₹${o.cashPaid || 0} | UPI: ₹${o.upiPaid || 0}` : ''}
+                </div>
+                ${o.note ? `<div class="note-box">📝 ${o.note}</div>` : ''}
+              </div>
+              <div class="row no-print">
+                <a href="${upiLink}" class="btn btn-dark btn-sm" style="text-decoration:none;">UPI Pay</a>
+                <a href="https://wa.me/${o.customerPhone ? '91' + o.customerPhone : ''}?text=${waText}" target="_blank" class="btn btn-outline btn-sm" style="text-decoration:none;">WhatsApp</a>
+                <button class="btn btn-outline btn-sm" onclick="printKOT('${o.id}')">🖨 KOT</button>
+                ${o.status !== 'Paid' && o.status !== 'Cancelled' ? `<button class="btn btn-red btn-sm" onclick="setOrderStatus('${o.id}', 'Cancelled')">Cancel</button>` : ''}
               </div>
             </div>
-            <div class="row">
-              <a href="${upiLink}" class="btn btn-dark" style="text-decoration:none;">UPI Pay</a>
-              <a href="https://wa.me/?text=${waText}" target="_blank" class="btn btn-outline" style="text-decoration:none;">WhatsApp Bill</a>
-              ${o.status !== 'Paid' ? `<button class="btn btn-green" onclick="setOrderStatus('${o.id}', 'Paid')">Mark Paid</button>` : ''}
-            </div>
+            ${o.status !== 'Paid' && o.status !== 'Cancelled' ? `
+              <div class="row no-print" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+                <label style="font-size:0.82rem;">Cash ₹:</label>
+                <input id="cash-${o.id}" type="number" value="0" style="width:90px;" />
+                <label style="font-size:0.82rem;">UPI ₹:</label>
+                <input id="upi-${o.id}" type="number" value="${o.total}" style="width:90px;" />
+                <button class="btn btn-green btn-sm" onclick="settleSplitOrder('${o.id}')">Settle Paid</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
     }
 
-    function setOrderStatus(id, status) {
+    function settleSplitOrder(id) {
       const o = state.orders.find(x => x.id === id);
-      if (o) { o.status = status; saveState(); }
-      renderKDS(); renderCashier();
+      if (!o) return;
+      const cashVal = parseFloat(document.getElementById('cash-' + id)?.value || '0') || 0;
+      const upiVal = parseFloat(document.getElementById('upi-' + id)?.value || '0') || 0;
+      o.cashPaid = cashVal;
+      o.upiPaid = upiVal;
+      o.status = 'Paid';
+      saveState();
+      if (sbClient) {
+        sbClient.from('orders').update({ status: 'Paid', cash_paid: cashVal, upi_paid: upiVal }).eq('id', id).catch(() => {});
+      }
+      updateCustomerLiveStatus();
+      renderKDS();
+      renderCashier();
+      showToast(`Order ${id} settled!`);
     }
 
+    function setOrderStatus(id, status) {
+      const o = state.orders.find(x => x.id === id);
+      if (o) {
+        o.status = status;
+        saveState();
+        if (sbClient) {
+          sbClient.from('orders').update({ status }).eq('id', id).catch(() => {});
+        }
+      }
+      updateCustomerLiveStatus();
+      renderKDS();
+      renderCashier();
+      showToast(`Order ${id} → ${status}`);
+    }
+
+    function exportSalesCSV() {
+      const venue = getActiveVenue();
+      const list = state.orders.filter(o => o.venueId === venue.id);
+      if (!list.length) return showToast('No orders to export');
+      const rows = [['Order ID', 'Type', 'Table', 'Time', 'Subtotal', 'Discount', 'GST', 'Total', 'Cash', 'UPI', 'Status', 'Phone', 'Note']];
+      list.forEach(o => {
+        rows.push([
+          o.id, o.orderType || 'Dine-In', o.tableNo, o.time, o.subtotal, o.discount || 0, o.gst, o.total,
+          o.cashPaid || 0, o.upiPaid || 0, o.status, o.customerPhone || '', (o.note || '').replace(/,/g, ' ')
+        ]);
+      });
+      const csv = rows.map(r => r.join(',')).join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hynorq-sales-${venue.id}-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- Backup & Restore ---
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hynorq-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded!');
+    }
+
+    function restoreBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.venues) && Array.isArray(parsed.menu)) {
+            state = parsed;
+            saveState();
+            renderCustomerMenu();
+            renderAdminVenues();
+            showToast('Backup restored successfully!');
+          } else showToast('Invalid backup file format');
+        } catch (err) { showToast('Failed to parse JSON'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // --- Owner ---
     function unlockOwner() {
-      if (document.getElementById('owner-pin-input').value === getActiveVenue().ownerPin) {
+      if (document.getElementById('owner-pin-input').value === (getActiveVenue().ownerPin || '1234')) {
         document.getElementById('owner-lock').classList.add('hidden');
         document.getElementById('owner-content').classList.remove('hidden');
         renderOwnerMenu();
-      } else alert('Invalid PIN');
+      } else showToast('Invalid Owner PIN');
     }
 
     function unlockAdmin() {
@@ -429,31 +1111,126 @@ Thank you!`);
         document.getElementById('admin-lock').classList.add('hidden');
         document.getElementById('admin-content').classList.remove('hidden');
         renderAdminVenues();
-      } else alert('Invalid Super Admin PIN');
+      } else showToast('Invalid Super Admin PIN');
     }
 
     function lockPanel(p) {
       document.getElementById(p + '-lock').classList.remove('hidden');
       document.getElementById(p + '-content').classList.add('hidden');
-      document.getElementById(p + '-pin-input').value = '';
+      const inp = document.getElementById(p + '-pin-input');
+      if (inp) inp.value = '';
+    }
+
+    function renderOwnerAnalytics() {
+      const venue = getActiveVenue();
+      const paid = state.orders.filter(o => o.venueId === venue.id && o.status === 'Paid');
+      const counts = {};
+      paid.forEach(o => (o.items || []).forEach(i => { counts[i.name] = (counts[i.name] || 0) + Number(i.qty || 1); }));
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const el = document.getElementById('owner-analytics');
+      if (!el) return;
+      if (!top.length) { el.innerHTML = '<small style="color:var(--muted);">No paid orders yet — analytics will appear here.</small>'; return; }
+      el.innerHTML = top.map(([name, qty], idx) => `<span class="badge" style="background:#f1f5f9;color:#0f172a;margin-right:6px;margin-bottom:6px;border:1px solid #cbd5e1;">#${idx+1} ${name} (${qty})</span>`).join('');
+    }
+
+    function renderOwnerSettings() {
+      const v = getActiveVenue();
+      document.getElementById('owner-review-url').value = v.reviewUrl || '';
+      document.getElementById('owner-upi-id').value = v.upiId || '';
+      document.getElementById('owner-gst-rate').value = v.gst ?? 5;
+      document.getElementById('owner-promo-code').value = v.promoCode || '';
+      document.getElementById('owner-promo-pct').value = v.promoPct ?? 0;
+      document.getElementById('owner-pin-set').value = v.ownerPin || '1234';
+      document.getElementById('cashier-pin-set').value = v.cashierPin || '1111';
+      document.getElementById('kds-pin-set').value = v.kdsPin || '2222';
+    }
+
+    function saveVenueSettings() {
+      const v = getActiveVenue();
+      v.reviewUrl = document.getElementById('owner-review-url').value.trim();
+      v.upiId = document.getElementById('owner-upi-id').value.trim() || 'merchant@upi';
+      v.gst = parseFloat(document.getElementById('owner-gst-rate').value) || 0;
+      v.promoCode = document.getElementById('owner-promo-code').value.trim().toUpperCase();
+      v.promoPct = Math.max(0, Math.min(50, parseFloat(document.getElementById('owner-promo-pct').value) || 0));
+      v.ownerPin = document.getElementById('owner-pin-set').value.trim() || '1234';
+      v.cashierPin = document.getElementById('cashier-pin-set').value.trim() || '1111';
+      v.kdsPin = document.getElementById('kds-pin-set').value.trim() || '2222';
+      saveState();
+      showToast('Settings & staff PINs saved!');
+    }
+
+    function renderOwnerTables() {
+      const venue = getActiveVenue();
+      const tables = getVenueTables(venue);
+      const countInput = document.getElementById('owner-table-count');
+      const prefixInput = document.getElementById('owner-table-prefix');
+      if (countInput) countInput.value = venue.tableCount || tables.length;
+      if (prefixInput) prefixInput.value = venue.tablePrefix || '';
+      const preview = document.getElementById('owner-tables-preview');
+      if (preview) {
+        preview.innerHTML = tables.map(t => `<span class="badge" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;">Table ${t}</span>`).join('');
+      }
+    }
+
+    function saveVenueTables() {
+      const venue = getActiveVenue();
+      const count = Math.max(1, Math.min(200, parseInt(document.getElementById('owner-table-count').value, 10) || 10));
+      const prefix = (document.getElementById('owner-table-prefix').value || '').trim();
+      venue.tableCount = count;
+      venue.tablePrefix = prefix;
+      venue.tables = Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+      saveState();
+      renderOwnerTables();
+      syncTableDropdown(venue.tables[0]);
+      showToast(`Saved ${count} tables!`);
+    }
+
+    function updateItemPrice(id, val) {
+      const p = parseFloat(val);
+      if (isNaN(p) || p < 0) return;
+      const item = state.menu.find(m => m.id === id);
+      if (item) { item.price = p; saveState(); renderCustomerMenu(); showToast('Price updated!'); }
     }
 
     function renderOwnerMenu() {
+      renderOwnerAnalytics();
+      renderOwnerSettings();
+      renderOwnerTables();
       const items = state.menu.filter(m => m.venueId === getActiveVenue().id);
       document.getElementById('owner-menu-table').innerHTML = `
         <table>
-          <thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Price</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Price (₹)</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
-            ${items.map(i => `
-              <tr>
-                <td>${i.name}</td><td>${i.category}</td>
-                <td>${i.isVeg ? 'Veg' : 'Non-Veg'}</td><td>₹${i.price}</td>
-                <td><button class="btn btn-red" style="padding:4px 8px;font-size:0.75rem;" onclick="deleteMenuItem('${i.id}')">Delete</button></td>
-              </tr>
-            `).join('')}
+            ${items.map(i => {
+              const avail = i.available !== false;
+              return `
+                <tr>
+                  <td>${i.name}</td>
+                  <td>${i.category}</td>
+                  <td>${i.isVeg ? 'Veg' : 'Non-Veg'}</td>
+                  <td><input type="number" value="${i.price}" style="width:76px;padding:4px 6px;" onchange="updateItemPrice('${i.id}', this.value)" /></td>
+                  <td>
+                    <button class="btn btn-sm ${avail ? 'btn-green' : 'btn-outline'}" onclick="toggleItemStock('${i.id}')">
+                      ${avail ? 'In Stock' : 'Sold Out'}
+                    </button>
+                  </td>
+                  <td><button class="btn btn-red btn-sm" onclick="deleteMenuItem('${i.id}')">Delete</button></td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
         </table>
       `;
+    }
+
+    function toggleItemStock(id) {
+      const item = state.menu.find(m => m.id === id);
+      if (item) {
+        item.available = item.available === false ? true : false;
+        saveState();
+        renderOwnerMenu();
+        renderCustomerMenu();
+      }
     }
 
     function addMenuItem() {
@@ -461,39 +1238,245 @@ Thank you!`);
       const cat = document.getElementById('new-item-cat').value.trim() || 'General';
       const price = parseFloat(document.getElementById('new-item-price').value);
       const isVeg = document.getElementById('new-item-veg').value === 'true';
-      if (!name || isNaN(price)) return alert('Enter valid name and price');
-      state.menu.push({ id: 'm' + Date.now(), venueId: getActiveVenue().id, name, category: cat, price, isVeg });
+      if (!name || isNaN(price)) return showToast('Enter valid name and price');
+      state.menu.push({ id: 'm' + Date.now(), venueId: getActiveVenue().id, name, category: cat, price, isVeg, available: true });
       saveState();
       document.getElementById('new-item-name').value = '';
       document.getElementById('new-item-price').value = '';
       renderOwnerMenu();
+      showToast('Menu item added!');
     }
 
     function deleteMenuItem(id) {
       state.menu = state.menu.filter(m => m.id !== id);
-      saveState(); renderOwnerMenu();
+      saveState();
+      renderOwnerMenu();
+      showToast('Menu item deleted');
     }
 
     function renderAdminVenues() {
-      document.getElementById('venue-switcher').innerHTML = state.venues.map(v => `<option value="${v.id}" ${v.id === state.activeVenueId ? 'selected' : ''}>${v.name}</option>`).join('');
+      document.getElementById('venue-switcher').innerHTML = state.venues
+        .map(v => `<option value="${v.id}" ${v.id === state.activeVenueId ? 'selected' : ''}>${v.name}</option>`)
+        .join('');
     }
 
-    function switchVenue(id) { state.activeVenueId = id; cart = {}; saveState(); renderCustomerMenu(); }
+    function switchVenue(id) {
+      state.activeVenueId = id;
+      cart = {};
+      saveState();
+      syncTableDropdown();
+      renderCustomerMenu();
+      showToast('Venue switched!');
+    }
 
     function addVenue() {
       const name = document.getElementById('new-venue-name').value.trim();
       const upiId = document.getElementById('new-venue-upi').value.trim() || 'merchant@upi';
       const gst = parseFloat(document.getElementById('new-venue-gst').value) || 5;
-      if (!name) return alert('Enter venue name');
+      const reviewUrl = document.getElementById('new-venue-review').value.trim();
+      if (!name) return showToast('Enter venue name');
       const id = 'v' + Date.now();
-      state.venues.push({ id, name, type: 'Restaurant', upiId, gst, reviewUrl: '', ownerPin: '1234' });
+      state.venues.push({
+        id, name, type: 'Restaurant', upiId, gst, reviewUrl, promoCode: '', promoPct: 0,
+        ownerPin: '1234', cashierPin: '1111', kdsPin: '2222',
+        tableCount: 10, tablePrefix: '', tables: ['1','2','3','4','5','6','7','8','9','10']
+      });
       state.activeVenueId = id;
-      saveState(); renderAdminVenues();
-      alert('Venue created & activated!');
+      saveState();
+      syncTableDropdown('1');
+      renderAdminVenues();
+      showToast('Venue created & activated!');
     }
 
     renderCustomerMenu();
+    initSupabase();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    const DEFAULT_AUTOMATION = {
+      autoPromo: true,
+      autoKdsPrep: false,
+      autoUpiOnOrder: true,
+      autoReviewOnPaid: true,
+      autoEodBackup: true,
+      pollSec: 15,
+      archivePaidMin: 60,
+      lastEodDate: ''
+    };
+
+    function getAutomation() {
+      return Object.assign({}, DEFAULT_AUTOMATION, JSON.parse(localStorage.getItem('hynorq_automation') || '{}'));
+    }
+
+    function syncAutomationUI() {
+      const cfg = getAutomation();
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+      setChk('auto-promo-chk', cfg.autoPromo);
+      setChk('auto-kds-chk', cfg.autoKdsPrep);
+      setChk('auto-upi-chk', cfg.autoUpiOnOrder);
+      setChk('auto-review-chk', cfg.autoReviewOnPaid);
+      setChk('auto-eod-chk', cfg.autoEodBackup);
+      const pEl = document.getElementById('auto-poll-sec');
+      const aEl = document.getElementById('auto-archive-min');
+      if (pEl) pEl.value = cfg.pollSec;
+      if (aEl) aEl.value = cfg.archivePaidMin;
+      const msg = document.getElementById('auto-status-msg');
+      if (msg) {
+        const activeCount = [cfg.autoPromo, cfg.autoKdsPrep, cfg.autoUpiOnOrder, cfg.autoReviewOnPaid, cfg.autoEodBackup].filter(Boolean).length;
+        msg.textContent = `Active automations: ${activeCount}/5 • Sync every ${cfg.pollSec}s • Last EOD: ${cfg.lastEodDate || 'Not yet'}`;
+      }
+    }
+
+    function saveAutomationSettings() {
+      const cfg = {
+        autoPromo: !!document.getElementById('auto-promo-chk')?.checked,
+        autoKdsPrep: !!document.getElementById('auto-kds-chk')?.checked,
+        autoUpiOnOrder: !!document.getElementById('auto-upi-chk')?.checked,
+        autoReviewOnPaid: !!document.getElementById('auto-review-chk')?.checked,
+        autoEodBackup: !!document.getElementById('auto-eod-chk')?.checked,
+        pollSec: Math.max(5, Math.min(120, parseInt(document.getElementById('auto-poll-sec')?.value, 10) || 15)),
+        archivePaidMin: Math.max(0, Math.min(1440, parseInt(document.getElementById('auto-archive-min')?.value, 10) || 0)),
+        lastEodDate: getAutomation().lastEodDate
+      };
+      localStorage.setItem('hynorq_automation', JSON.stringify(cfg));
+      restartAutomationTimers();
+      syncAutomationUI();
+      showToast('Automation rules updated!');
+    }
+
+    function applyAutoPromoIfEnabled() {
+      const cfg = getAutomation();
+      const venue = getActiveVenue();
+      const inp = document.getElementById('promo-code-input');
+      if (cfg.autoPromo && venue.promoCode && Number(venue.promoPct) > 0 && inp && !inp.value.trim()) {
+        inp.value = venue.promoCode;
+      }
+    }
+
+    // Hook promo auto-fill into renderCustomerMenu
+    const _origRenderCustomerMenu = renderCustomerMenu;
+    renderCustomerMenu = function() {
+      applyAutoPromoIfEnabled();
+      _origRenderCustomerMenu();
+    };
+
+    // Hook post-order automations into placeOrder
+    const _origPlaceOrder = placeOrder;
+    placeOrder = async function() {
+      const cfg = getAutomation();
+      const venue = getActiveVenue();
+      const t = calcCartTotals();
+      await _origPlaceOrder();
+      if (cfg.autoKdsPrep && state.orders.length) {
+        const newest = state.orders[0];
+        if (newest && newest.status === 'Pending') {
+          setOrderStatus(newest.id, 'Preparing');
+        }
+      }
+      if (cfg.autoUpiOnOrder && state.orders.length) {
+        const newest = state.orders[0];
+        const upiLink = `upi://pay?pa=${encodeURIComponent(venue.upiId)}&pn=${encodeURIComponent(venue.name)}&am=${newest.total}&cu=INR`;
+        const upiCard = document.getElementById('cust-upi-card');
+        document.getElementById('cust-upi-text').textContent = `Order ${newest.id} • Amount: ₹${newest.total} (${venue.upiId})`;
+        document.getElementById('cust-upi-btn').href = upiLink;
+        if (upiCard) upiCard.classList.remove('hidden');
+      }
+    };
+
+    // Hook auto Google Review redirect on Paid
+    const _origSettleSplitOrder = settleSplitOrder;
+    settleSplitOrder = function(id) {
+      const cfg = getAutomation();
+      const venue = getActiveVenue();
+      _origSettleSplitOrder(id);
+      if (cfg.autoReviewOnPaid && venue.reviewUrl) {
+        showToast('Opening Google Review page...');
+        setTimeout(() => { window.open(venue.reviewUrl, '_blank'); }, 900);
+      }
+    };
+
+    function runEODAutomationNow() {
+      const cfg = getAutomation();
+      const today = new Date().toISOString().slice(0, 10);
+      exportBackupJSON();
+      exportSalesCSV();
+      cfg.lastEodDate = today;
+      localStorage.setItem('hynorq_automation', JSON.stringify(cfg));
+      syncAutomationUI();
+      showToast('EOD JSON backup & CSV exported!');
+    }
+
+    function checkAutoArchivePaid() {
+      const cfg = getAutomation();
+      if (!cfg.archivePaidMin || cfg.archivePaidMin <= 0) return;
+      const cutoff = Date.now() - cfg.archivePaidMin * 60 * 1000;
+      const before = state.orders.length;
+      state.orders = state.orders.filter(o => {
+        if (o.status !== 'Paid') return true;
+        const ts = o.createdAt ? new Date(o.createdAt).getTime() : Date.now();
+        return ts >= cutoff;
+      });
+      if (state.orders.length !== before) saveState();
+    }
+
+    let _pollTimer = null;
+    let _eodTimer = null;
+    function restartAutomationTimers() {
+      if (_pollTimer) clearInterval(_pollTimer);
+      if (_eodTimer) clearInterval(_eodTimer);
+      const cfg = getAutomation();
+      _pollTimer = setInterval(() => {
+        checkAutoArchivePaid();
+        if (sbClient) pullOrdersFromSupabase(true);
+      }, cfg.pollSec * 1000);
+
+      _eodTimer = setInterval(() => {
+        const latest = getAutomation();
+        const now = new Date();
+        const today = now.toISOString().slice(0, 10);
+        if (latest.autoEodBackup && now.getHours() === 23 && now.getMinutes() >= 55 && latest.lastEodDate !== today) {
+          latest.lastEodDate = today;
+          localStorage.setItem('hynorq_automation', JSON.stringify(latest));
+          exportBackupJSON();
+          exportSalesCSV();
+          syncAutomationUI();
+        }
+      }, 60 * 1000);
+    }
+
+    // Cross-tab BroadcastChannel sync for instant zero-backend updates across tabs
+    if ('BroadcastChannel' in window) {
+      const bc = new BroadcastChannel('hynorq_sync_channel');
+      const _origSaveState = saveState;
+      saveState = function() {
+        _origSaveState();
+        bc.postMessage({ type: 'STATE_UPDATED', ts: Date.now() });
+      };
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'STATE_UPDATED') {
+          const fresh = JSON.parse(localStorage.getItem('hynorq_state') || 'null');
+          if (fresh) {
+            const prevActive = state.orders.filter(o => o.status === 'Pending').length;
+            state = fresh;
+            const nowActive = state.orders.filter(o => o.status === 'Pending').length;
+            if (nowActive > prevActive) playOrderBeep();
+            updateCustomerLiveStatus();
+            renderKDS();
+            renderCashier();
+          }
+        }
+      };
+    }
+
+    // Hook syncAutomationUI into renderOwnerMenu
+    const _origRenderOwnerMenu = renderOwnerMenu;
+    renderOwnerMenu = function() {
+      _origRenderOwnerMenu();
+      syncAutomationUI();
+    };
+
+    syncAutomationUI();
+    restartAutomationTimers();
+
   </script>
 </body>
 </html>
