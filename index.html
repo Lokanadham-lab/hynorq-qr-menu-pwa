@@ -673,6 +673,15 @@ notify pgrst, 'reload schema';</pre>
     }
 
     
+    
+    function shortErrMsg(err) {
+      let msg = String((err && (err.message || err.code)) || err || 'Check RLS/API key');
+      if (msg.includes('<!DOCTYPE html') || msg.includes('<html')) {
+        return 'HTML response received instead of JSON — check Supabase URL/API key or Reset App Cache';
+      }
+      return msg.slice(0, 180);
+    }
+
     function escHtml(s) {
       return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
@@ -726,7 +735,7 @@ notify pgrst, 'reload schema';</pre>
             if (error) {
               setCloudPill(false, 'Sync Err');
               const st = document.getElementById('sb-status');
-              if (st) st.textContent = 'Sync Error: ' + (error.message || error.code || 'Check RLS/API key');
+              if (st) st.textContent = 'Sync Error: ' + shortErrMsg(error);
               console.warn('Hynorq pullOrdersFromCloud error:', error);
             }
             return;
@@ -1068,8 +1077,8 @@ notify pgrst, 'reload schema';</pre>
       sbClient.from('orders').select('id').eq('venue_id', v.id).limit(1).then(({ data, error }) => {
         if (error) {
           setCloudPill(false, 'Sync Err');
-          document.getElementById('sb-status').textContent = 'Test Failed: ' + error.message;
-          toast('Cloud Test Failed: ' + error.message, 'err');
+          document.getElementById('sb-status').textContent = 'Test Failed: ' + shortErrMsg(error);
+          toast('Cloud Test Failed: ' + shortErrMsg(error), 'err');
         } else {
           setCloudPill(true, 'Cloud ON');
           document.getElementById('sb-status').textContent = 'Test OK: orders table reachable (' + (data ? data.length : 0) + ' rows)';
@@ -1090,7 +1099,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=23';
+      window.location.href = window.location.pathname + '?v=24';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
