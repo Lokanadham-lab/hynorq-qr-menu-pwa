@@ -516,6 +516,7 @@
             <div class="row" style="margin-top:10px;">
               <button type="button" class="btn btn-green" id="sb-connect-btn">Connect</button>
               <button type="button" class="btn btn-blue" id="sb-flush-btn">Flush Retry Queue</button>
+              <button type="button" class="btn btn-dark" id="sb-test-btn">Test Cloud</button>
               <button type="button" class="btn btn-outline" id="sb-disconnect-btn">Disconnect</button>
             </div>
             <small id="sb-status" style="display:block;margin-top:8px;font-weight:700;"></small>
@@ -607,7 +608,7 @@ notify pgrst, 'reload schema';</pre>
       if (!v.code) v.code = 'HYQ-' + String(i+1).padStart(3,'0');
       if (!v.validUntil) v.validUntil = new Date(Date.now()+30*86400000).toISOString().slice(0,10);
       if (!v.managerId) v.managerId = 'MGR01'; if (!v.managerPin) v.managerPin = '3333';
-      if (!v.ownerId) v.ownerId = 'OWN01'; if (v.active === undefined) v.active = true;
+      if (!v.ownerId) v.ownerId = 'OWN01'; if (!v.plan) v.plan = 'Pro'; if (v.active === undefined) v.active = true;
     });
 
     let cart = {}, selectedCat = 'All', selectedMode = 'Dine-In', soundOn = true, execName = 'Executive', sbClient = null, sbChannel = null;
@@ -703,7 +704,15 @@ notify pgrst, 'reload schema';</pre>
       const v = getVenue();
       sbClient.from('orders').select('*').eq('venue_id', v.id).order('created_at', { ascending: false }).limit(80)
         .then(({ data, error }) => {
-          if (error || !data) { if (error) setCloudPill(false, 'Sync Err'); return; }
+          if (error || !data) {
+            if (error) {
+              setCloudPill(false, 'Sync Err');
+              const st = document.getElementById('sb-status');
+              if (st) st.textContent = 'Sync Error: ' + (error.message || error.code || 'Check RLS/API key');
+              console.warn('Hynorq pullOrdersFromCloud error:', error);
+            }
+            return;
+          }
           const prevLen = state.orders.filter(o => o.venueId === v.id).length;
           const mapped = data.map(r => ({ id: r.id, venueId: r.venue_id, mode: r.mode||'Dine-In', slot: r.slot||'Table 1', customerName: r.customer_name||'', phone: r.phone||'', note: r.note||'', items: r.items||[], subtotal: Number(r.subtotal||0), discount: Number(r.discount||0), gst: Number(r.gst||0), total: Number(r.total||0), cashPaid: Number(r.cash_paid||0), upiPaid: Number(r.upi_paid||0), utrRef: r.utr_ref||'', status: r.status||'Pending', createdAt: r.created_at, time: new Date(r.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) }));
           const localMap = new Map(state.orders.filter(o => o.venueId === v.id).map(o => [String(o.id), o]));
@@ -712,7 +721,10 @@ notify pgrst, 'reload schema';</pre>
           saveState();
           if (beepOnNew && mapped.length > prevLen && soundOn) { try { const c = new (window.AudioContext||window.webkitAudioContext)(); const o = c.createOscillator(); o.frequency.value=880; o.connect(c.destination); o.start(); o.stop(c.currentTime+0.2); } catch(e){} }
           renderKDS(); renderCashier();
-        }).catch(() => {});
+        }).catch((err) => {
+          setCloudPill(false, 'Sync Err');
+          console.warn('Hynorq cloud fetch failed:', err);
+        });
     }
 
     function populateShopSelectors() {
@@ -758,7 +770,7 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('cust-venue-name').textContent = v.name;
       document.getElementById('cust-cat-badge').textContent = meta.label;
       document.getElementById('cust-code-badge').textContent = v.code;
-      document.getElementById('cust-plan-badge').textContent = `${v.plan} • Exp: ${v.validUntil}`;
+      document.getElementById('cust-plan-badge').textContent = `${v.plan || 'Pro'} • Exp: ${v.validUntil || 'Active'}`;
       const sb = document.getElementById('cust-status-badge'); sb.textContent = activeSub ? (v.openStatus||'OPEN') : 'LOCKED';
       sb.style.background = !activeSub || v.openStatus==='CLOSED' ? '#dc2626' : (v.openStatus==='BUSY'?'#d97706':'#16a34a');
       document.getElementById('cust-venue-meta').textContent = `GST ${v.gst||0}% • ${v.hours||'Open Daily'}`;
@@ -1004,6 +1016,21 @@ notify pgrst, 'reload schema';</pre>
     document.getElementById('admin-export-tenants-btn').addEventListener('click', ()=>{ const rows=[['Code','Name','Plan','ValidUntil','Active']].concat(state.venues.map(v=>[v.code,v.name,v.plan,v.validUntil,v.active!==false])); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'})); a.download='tenants.csv'; a.click(); });
     document.getElementById('sb-connect-btn').addEventListener('click', ()=>{ localStorage.setItem('hynorq_univ_sb',JSON.stringify({url:document.getElementById('sb-url').value.trim(),key:document.getElementById('sb-key').value.trim()})); initSupabase(); renderAdmin(); toast('Connected','ok'); });
     document.getElementById('sb-flush-btn').addEventListener('click', ()=>{ flushRetryQueue(); renderAdmin(); });
+    document.getElementById('sb-test-btn').addEventListener('click', () => {
+      if (!sbClient) return toast('Not connected to Supabase', 'err');
+      const v = getVenue();
+      sbClient.from('orders').select('id').eq('venue_id', v.id).limit(1).then(({ data, error }) => {
+        if (error) {
+          setCloudPill(false, 'Sync Err');
+          document.getElementById('sb-status').textContent = 'Test Failed: ' + error.message;
+          toast('Cloud Test Failed: ' + error.message, 'err');
+        } else {
+          setCloudPill(true, 'Cloud ON');
+          document.getElementById('sb-status').textContent = 'Test OK: orders table reachable (' + (data ? data.length : 0) + ' rows)';
+          toast('Supabase connection OK!', 'ok');
+        }
+      });
+    });
     document.getElementById('sb-disconnect-btn').addEventListener('click', ()=>{ localStorage.removeItem('hynorq_univ_sb'); sbClient=null; saveState(); renderAdmin(); });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
