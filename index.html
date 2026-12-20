@@ -512,7 +512,15 @@
             createdAt: r.created_at,
             time: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
           }));
-          state.orders = mapped.concat(state.orders.filter(o => o.venueId !== v.id));
+          const localMap = new Map(state.orders.filter(o => o.venueId === v.id).map(o => [String(o.id), o]));
+          const merged = mapped.map(r => {
+            const loc = localMap.get(String(r.id));
+            if (loc && (loc.status === 'Paid' || loc.status === 'Cancelled') && r.status !== 'Paid' && r.status !== 'Cancelled') {
+              return Object.assign({}, r, { status: loc.status, cashPaid: loc.cashPaid, upiPaid: loc.upiPaid });
+            }
+            return r;
+          });
+          state.orders = merged.concat(state.orders.filter(o => o.venueId !== v.id));
           localStorage.setItem('hynorq_univ_state', JSON.stringify(state));
           if (beepOnNew && mapped.length > prevLen) beep();
           renderKDS(); renderCashier();
@@ -679,19 +687,29 @@
 
     function renderKDS() {
       const v = getVenue();
-      const active = state.orders.filter(o => o.venueId === v.id && o.status !== 'Paid' && o.status !== 'Cancelled');
+      const active = state.orders.filter(o => {
+        const st = String(o.status || 'Pending').trim().toLowerCase();
+        return o.venueId === v.id && st !== 'paid' && st !== 'cancelled';
+      });
       const grid = document.getElementById('kds-grid');
-      grid.innerHTML = active.length ? active.map(o => `<div class="card">
-        <div class="row space-between"><strong>${o.id} • ${o.slot}</strong><span class="badge status-${o.status.toLowerCase()}">${o.status}</span></div>
+      grid.innerHTML = active.length ? active.map(o => {
+        const rawStatus = String(o.status || 'Pending').trim();
+        const st = rawStatus.toLowerCase();
+        const badgeCls = ['pending','preparing','ready','paid','cancelled'].includes(st) ? st : 'pending';
+        const showStart = (st === 'pending' || st === '' || st === 'new');
+        const showReady = (st !== 'ready' && st !== 'paid' && st !== 'cancelled');
+        return `<div class="card">
+        <div class="row space-between"><strong>${o.id} • ${o.slot}</strong><span class="badge status-${badgeCls}">${rawStatus}</span></div>
         <small style="color:var(--muted);">${o.mode} • ${o.time}</small>
         <ul style="margin:8px 0 6px 18px;">${o.items.map(i => `<li>${i.qty}× ${i.name}</li>`).join('')}</ul>
         ${o.note ? `<div class="note-box">📝 ${o.note}</div>` : ''}
         <div class="row" style="margin-top:8px;">
-          ${o.status === 'Pending' ? `<button type="button" class="btn btn-sm" data-ord-status="${o.id}:Preparing">Start</button>` : ''}
-          ${o.status === 'Preparing' ? `<button type="button" class="btn btn-green btn-sm" data-ord-status="${o.id}:Ready">Ready</button>` : ''}
+          ${showStart ? `<button type="button" class="btn btn-sm" data-ord-status="${o.id}:Preparing">Start</button>` : ''}
+          ${showReady ? `<button type="button" class="btn btn-green btn-sm" data-ord-status="${o.id}:Ready">Ready</button>` : ''}
           <button type="button" class="btn btn-outline btn-sm" data-kot="${o.id}">🖨 Ticket</button>
         </div>
-      </div>`).join('') : '<div class="card">No active queue/kitchen tickets.</div>';
+      </div>`;
+      }).join('') : '<div class="card">No active queue/kitchen tickets.</div>';
     }
 
     function renderCashier() {
@@ -834,7 +852,7 @@
     document.getElementById('kds-grid').addEventListener('click', (e) => {
       const st = e.target.closest('[data-ord-status]'); const kot = e.target.closest('[data-kot]');
       if (kot) printKOT(kot.dataset.kot);
-      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).catch(() => {}); renderKDS(); renderCashier(); } }
+      if (st) { e.preventDefault(); const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => String(x.id) === String(id)); if (o) { o.status = status; saveState(); toast(id + ' -> ' + status); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).then(({ error }) => { if (error) console.warn('Supabase status error:', error.message); }).catch(() => {}); renderKDS(); renderCashier(); } }
     });
 
     document.getElementById('unlock-cashier-btn').addEventListener('click', () => {
@@ -847,12 +865,34 @@
     document.getElementById('print-report-btn').addEventListener('click', () => window.print());
     document.getElementById('cashier-list').addEventListener('click', (e) => {
       const st = e.target.closest('[data-ord-status]'); const setB = e.target.closest('[data-settle]');
-      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).catch(() => {}); renderKDS(); renderCashier(); } }
+      if (st) { e.preventDefault(); const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => String(x.id) === String(id)); if (o) { o.status = status; saveState(); toast(id + ' -> ' + status); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).then(({ error }) => { if (error) console.warn('Supabase status error:', error.message); }).catch(() => {}); renderKDS(); renderCashier(); } }
       if (setB) {
-        const id = setB.dataset.settle; const o = state.orders.find(x => x.id === id); if (!o) return;
-        o.cashPaid = parseFloat(document.getElementById('cash-' + id).value) || 0;
-        o.upiPaid = parseFloat(document.getElementById('upi-' + id).value) || 0;
-        o.status = 'Paid'; saveState(); if (sbClient) sbClient.from('orders').update({ status: 'Paid', cash_paid: o.cashPaid, upi_paid: o.upiPaid }).eq('id', id).catch(() => {}); renderKDS(); renderCashier();
+        e.preventDefault();
+        e.stopPropagation();
+        const id = String(setB.dataset.settle || '').trim();
+        const o = state.orders.find(x => String(x.id) === id);
+        if (!o) return toast('Order not found');
+        const cashEl = document.getElementById('cash-' + id);
+        const upiEl = document.getElementById('upi-' + id);
+        const cashVal = cashEl ? (parseFloat(cashEl.value) || 0) : Number(o.cashPaid || 0);
+        const upiVal = upiEl ? (parseFloat(upiEl.value) || 0) : (cashVal > 0 ? Math.max(0, Number(o.total || 0) - cashVal) : Number(o.total || 0));
+        o.cashPaid = cashVal;
+        o.upiPaid = upiVal;
+        o.status = 'Paid';
+        o.settledAt = new Date().toISOString();
+        saveState();
+        toast('Paid: ' + o.id + ' (₹' + Number(o.total || 0).toFixed(2) + ')');
+        if (sbClient) {
+          sbClient.from('orders')
+            .update({ status: 'Paid', cash_paid: o.cashPaid, upi_paid: o.upiPaid })
+            .eq('id', id)
+            .then(({ error }) => {
+              if (error) console.warn('Supabase settle sync error:', error.message);
+            })
+            .catch(() => {});
+        }
+        renderKDS();
+        renderCashier();
         const v = getVenue();
         if (autoCfg.autoReview && v.reviewUrl) setTimeout(() => window.open(v.reviewUrl, '_blank'), 700);
       }
