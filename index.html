@@ -610,7 +610,7 @@ notify pgrst, 'reload schema';</pre>
       orders: [], auditLogs: [], attendance: [], retryQueue: []
     };
 
-    const DEFAULT_SB = { url: 'https://appjmphaukydwumwnhug.supabase.co', key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB' };
+    const DEFAULT_SB = { url: 'https://oppjmphaukydwumwnhug.supabase.co', key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB' };
     let state = JSON.parse(localStorage.getItem('hynorq_univ_state') || 'null') || DEFAULT_STATE;
     ['auditLogs','attendance','retryQueue'].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
     state.venues.forEach((v, i) => {
@@ -1099,7 +1099,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=24';
+      window.location.href = window.location.pathname + '?v=26';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
