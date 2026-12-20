@@ -498,15 +498,24 @@
     <!-- 7. CENTRAL OS (SUPER ADMIN) -->
     <section id="panel-admin" class="panel">
       <div class="card row space-between">
-        <h2>🌐 Central Operating System — SaaS Billing, RLS SQL &amp; Tenants</h2>
+        <h2>🌐 Central Operating System <span id="admin-role-badge" class="badge" style="background:#7c3aed;color:#fff;vertical-align:middle;margin-left:6px;">Super Admin</span></h2>
         <button type="button" class="btn btn-outline btn-sm" id="lock-admin-btn">Logout</button>
       </div>
       <div id="admin-lock" class="card">
-        <h3>Super Admin Login (Demo PIN: <strong>9999</strong>)</h3>
+        <h3>Central OS Login (Super Admin / Platform Owner / Platform Manager)</h3>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:4px;">Defaults: Super Admin <code>9999</code> • Platform Owner <code>PLAT_OWN / 8888</code> • Platform Manager <code>PLAT_MGR / 7777</code></p>
         <div class="row" style="margin-top:8px;">
-          <input id="admin-pin-input" type="password" placeholder="Master PIN (9999)" />
+          <select id="admin-role-sel" style="min-width:170px;">
+            <option value="superadmin">Super Admin (Full)</option>
+            <option value="platform_owner">Platform Owner</option>
+            <option value="platform_manager">Platform Manager</option>
+          </select>
+          <input id="admin-id-input" type="text" placeholder="ID (Optional for Super Admin)" style="width:185px;" />
+          <input id="admin-pin-input" type="password" placeholder="PIN (9999 / 8888 / 7777)" />
           <button type="button" class="btn btn-purple" id="unlock-admin-btn">Enter Central OS</button>
-          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="admin">Forgot PIN?</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="admin">Forgot Admin PIN?</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="platform_owner">Forgot Owner?</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="platform_manager">Forgot Manager?</button>
         </div>
       </div>
       <div id="admin-content" class="hidden">
@@ -579,14 +588,18 @@ notify pgrst, 'reload schema';</pre>
             </div>
             <button type="button" class="btn btn-green" id="cs-save-shop-creds-btn" style="margin-top:10px;">Save Shop Credentials</button>
             <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
-            <h4>Global Portal PINs (Executive &amp; Super Admin)</h4>
+            <h4>Global Portal &amp; Platform Role PINs</h4>
             <div class="form-grid" style="margin-top:8px;">
               <div class="field"><label>Executive PIN</label><input id="cs-exec-pin" type="text" /></div>
               <div class="field"><label>Super Admin Master PIN</label><input id="cs-admin-pin" type="text" /></div>
+              <div class="field"><label>Platform Owner ID</label><input id="cs-po-id" type="text" /></div>
+              <div class="field"><label>Platform Owner PIN</label><input id="cs-po-pin" type="text" /></div>
+              <div class="field"><label>Platform Manager ID</label><input id="cs-pm-id" type="text" /></div>
+              <div class="field"><label>Platform Manager PIN</label><input id="cs-pm-pin" type="text" /></div>
             </div>
             <div class="row" style="margin-top:10px;">
-              <button type="button" class="btn btn-purple" id="cs-save-global-pins-btn">Save Global PINs</button>
-              <button type="button" class="btn btn-outline btn-sm" id="cs-reset-global-pins-btn">Reset Global PINs (5555 / 9999)</button>
+              <button type="button" class="btn btn-purple" id="cs-save-global-pins-btn">Save Global &amp; Platform PINs</button>
+              <button type="button" class="btn btn-outline btn-sm" id="cs-reset-global-pins-btn">Reset Defaults (5555 / 9999 / 8888 / 7777)</button>
             </div>
           </div>
         </div>
@@ -633,7 +646,9 @@ notify pgrst, 'reload schema';</pre>
         <button type="button" class="btn btn-blue" onclick="closeLoginM();switchPanel('cashier')">💳 Cashier (1111)</button>
         <button type="button" class="btn" onclick="closeLoginM();switchPanel('kds')">🔔 KDS (2222)</button>
         <button type="button" class="btn btn-teal" onclick="closeLoginM();switchPanel('executive')">🚀 Executive (5555)</button>
-        <button type="button" class="btn btn-purple" onclick="closeLoginM();switchPanel('admin')">🌐 Central OS (9999)</button>
+        <button type="button" class="btn btn-purple" onclick="closeLoginM();switchPanel('admin')">🌐 Super Admin (9999)</button>
+        <button type="button" class="btn btn-dark" onclick="closeLoginM();switchPanel('admin');document.getElementById('admin-role-sel').value='platform_owner';">👑 Platform Owner (8888)</button>
+        <button type="button" class="btn btn-teal" onclick="closeLoginM();switchPanel('admin');document.getElementById('admin-role-sel').value='platform_manager';">🛡 Platform Manager (7777)</button>
       </div>
     </div>
   </div>
@@ -715,10 +730,10 @@ notify pgrst, 'reload schema';</pre>
         phone: '7013094050',
         email: 'support@hynorq.com',
         website: 'https://stamprivo-app.vercel.app',
-        version: 'V31',
+        version: 'V32',
         desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
       },
-      globalCreds: { execPin: '5555', adminPin: '9999' }
+      globalCreds: { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' }
     };
 
     const DEFAULT_SB = { url: 'https://oppjmphaukydwumwnhug.supabase.co', key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB' };
@@ -732,7 +747,11 @@ notify pgrst, 'reload schema';</pre>
     if (!state) state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     ['auditLogs','attendance','retryQueue'].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
     if (!state.platformAbout) state.platformAbout = JSON.parse(JSON.stringify(DEFAULT_STATE.platformAbout));
-    if (!state.globalCreds) state.globalCreds = { execPin: '5555', adminPin: '9999' };
+    if (!state.globalCreds) state.globalCreds = { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' };
+    if (!state.globalCreds.platOwnerId) state.globalCreds.platOwnerId = 'PLAT_OWN';
+    if (!state.globalCreds.platOwnerPin) state.globalCreds.platOwnerPin = '8888';
+    if (!state.globalCreds.platManagerId) state.globalCreds.platManagerId = 'PLAT_MGR';
+    if (!state.globalCreds.platManagerPin) state.globalCreds.platManagerPin = '7777';
     state.venues.forEach((v, i) => {
       if (!v.code) v.code = 'HYQ-' + String(i+1).padStart(3,'0');
       if (!v.validUntil) v.validUntil = new Date(Date.now()+30*86400000).toISOString().slice(0,10);
@@ -1212,7 +1231,39 @@ notify pgrst, 'reload schema';</pre>
     document.getElementById('ex-onboard-btn').addEventListener('click', ()=>{ const n=document.getElementById('ex-name').value.trim(), ph=document.getElementById('ex-phone').value.trim(), ck=document.getElementById('ex-cat').value; if(!n||!ph) return toast('Name & Phone required','err'); const idx=state.venues.length+1, id='v'+Date.now(), code='HYQ-'+String(idx).padStart(3,'0'), sc=Math.max(1,parseInt(document.getElementById('ex-slots').value,10)||10), pr=document.getElementById('ex-prefix').value.trim(), days=Math.max(1,parseInt(document.getElementById('ex-days').value,10)||30); const nv={id,code,name:n,categoryKey:ck,phone:ph,upiId:document.getElementById('ex-upi').value.trim()||'shop@upi',gst:5,address:document.getElementById('ex-address').value.trim(),plan:document.getElementById('ex-plan').value,validUntil:new Date(Date.now()+days*86400000).toISOString().slice(0,10),openStatus:'OPEN',active:true,onboardedBy:execName,ownerId:'OWN'+String(idx).padStart(2,'0'),ownerPin:String(Math.floor(1000+Math.random()*9000)),managerId:'MGR'+String(idx).padStart(2,'0'),managerPin:'3333',cashierPin:'1111',kdsPin:'2222',slotCount:sc,slotPrefix:pr,slots:Array.from({length:sc},(_,i)=>`${pr}${i+1}`)}; state.venues.push(nv); CATEGORIES[ck].items.forEach((it,i)=>state.menu.push({id:'m'+Date.now()+i,venueId:id,name:it.name,cat:it.cat,price:it.price,mrp:it.mrp||0,isVeg:it.isVeg,available:true})); state.activeVenueId=id; logAudit('Exec:'+execName,'ONBOARDED',code); saveState(); populateShopSelectors(); renderExecutive(); showExecQrKit(id); toast('Onboarded '+code,'ok'); });
     document.getElementById('exec-shops-table').addEventListener('click', e=>{ const b=e.target.closest('[data-exec-qr]'); if(b) showExecQrKit(b.dataset.execQr); });
 
-    document.getElementById('unlock-admin-btn').addEventListener('click', ()=>{ if([state.globalCreds.adminPin,'9999'].includes(document.getElementById('admin-pin-input').value.trim())){document.getElementById('admin-lock').classList.add('hidden');document.getElementById('admin-content').classList.remove('hidden');renderAdmin();}else toast('Invalid PIN','err'); });
+    let activeAdminRole = 'superadmin';
+    function applyAdminRoleAccess() {
+      const badge = document.getElementById('admin-role-badge');
+      const labels = { superadmin: 'Super Admin', platform_owner: 'Platform Owner', platform_manager: 'Platform Manager' };
+      if (badge) badge.textContent = labels[activeAdminRole] || 'Super Admin';
+      const isMgr = activeAdminRole === 'platform_manager';
+      // Hide SQL and lock global/master PIN controls for Platform Manager
+      const sqlTab = document.querySelector('#admin-tabs [data-atab="sql"]');
+      if (sqlTab) sqlTab.classList.toggle('hidden', isMgr);
+      const saveGlobBtn = document.getElementById('cs-save-global-pins-btn');
+      const resetGlobBtn = document.getElementById('cs-reset-global-pins-btn');
+      if (saveGlobBtn) saveGlobBtn.disabled = isMgr;
+      if (resetGlobBtn) resetGlobBtn.disabled = isMgr;
+    }
+    document.getElementById('unlock-admin-btn').addEventListener('click', ()=>{
+      const role = document.getElementById('admin-role-sel')?.value || 'superadmin';
+      const uid = (document.getElementById('admin-id-input')?.value || '').trim();
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      const gc = state.globalCreds;
+      let ok = false;
+      if (role === 'superadmin') ok = [gc.adminPin, '9999'].includes(pin);
+      else if (role === 'platform_owner') ok = (!uid || uid === gc.platOwnerId) && [gc.platOwnerPin, gc.adminPin, '8888'].includes(pin);
+      else if (role === 'platform_manager') ok = (!uid || uid === gc.platManagerId) && [gc.platManagerPin, gc.platOwnerPin, gc.adminPin, '7777'].includes(pin);
+      if (ok) {
+        activeAdminRole = role;
+        document.getElementById('admin-lock').classList.add('hidden');
+        document.getElementById('admin-content').classList.remove('hidden');
+        applyAdminRoleAccess();
+        logAudit(role.toUpperCase(), 'LOGIN', 'Central OS');
+        saveState();
+        renderAdmin();
+      } else toast('Invalid credentials for ' + role, 'err');
+    });
     document.getElementById('lock-admin-btn').addEventListener('click', ()=>{ document.getElementById('admin-lock').classList.remove('hidden');document.getElementById('admin-content').classList.add('hidden'); });
     document.getElementById('admin-tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-atab]'); if(!b) return; document.querySelectorAll('#admin-tabs .tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('#admin-content .sub-panel').forEach(x=>x.classList.remove('active')); document.getElementById('atab-'+b.dataset.atab).classList.add('active'); });
     document.getElementById('admin-venues-table').addEventListener('change', e=>{ const s=e.target.closest('[data-adm-plan]'); if(!s) return; getVenue(s.dataset.admPlan).plan=s.value; saveState(); renderAdmin(); });
@@ -1248,7 +1299,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=31';
+      window.location.href = window.location.pathname + '?v=32';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
@@ -1334,6 +1385,12 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('cs-kpin').value = v.kdsPin || '2222';
       document.getElementById('cs-exec-pin').value = state.globalCreds.execPin || '5555';
       document.getElementById('cs-admin-pin').value = state.globalCreds.adminPin || '9999';
+      if (document.getElementById('cs-po-id')) {
+        document.getElementById('cs-po-id').value = state.globalCreds.platOwnerId || 'PLAT_OWN';
+        document.getElementById('cs-po-pin').value = state.globalCreds.platOwnerPin || '8888';
+        document.getElementById('cs-pm-id').value = state.globalCreds.platManagerId || 'PLAT_MGR';
+        document.getElementById('cs-pm-pin').value = state.globalCreds.platManagerPin || '7777';
+      }
     }
     document.getElementById('cs-load-creds-btn')?.addEventListener('click', loadCsShopCreds);
     document.getElementById('cs-cred-shop-sel')?.addEventListener('change', loadCsShopCreds);
@@ -1355,15 +1412,21 @@ notify pgrst, 'reload schema';</pre>
       saveState(); loadCsShopCreds(); toast('Shop PINs reset to default!', 'ok');
     });
     document.getElementById('cs-save-global-pins-btn')?.addEventListener('click', () => {
+      if (activeAdminRole === 'platform_manager') return toast('Platform Manager cannot change global PINs', 'err');
       state.globalCreds.execPin = document.getElementById('cs-exec-pin').value.trim() || '5555';
       state.globalCreds.adminPin = document.getElementById('cs-admin-pin').value.trim() || '9999';
-      logAudit('SuperAdmin', 'GLOBAL_PINS_UPDATED', 'Exec/Admin');
-      saveState(); toast('Global PINs saved!', 'ok');
+      state.globalCreds.platOwnerId = document.getElementById('cs-po-id').value.trim() || 'PLAT_OWN';
+      state.globalCreds.platOwnerPin = document.getElementById('cs-po-pin').value.trim() || '8888';
+      state.globalCreds.platManagerId = document.getElementById('cs-pm-id').value.trim() || 'PLAT_MGR';
+      state.globalCreds.platManagerPin = document.getElementById('cs-pm-pin').value.trim() || '7777';
+      logAudit(activeAdminRole, 'GLOBAL_PINS_UPDATED', 'Exec/Admin/PlatRoles');
+      saveState(); toast('Global & Platform PINs saved!', 'ok');
     });
     document.getElementById('cs-reset-global-pins-btn')?.addEventListener('click', () => {
-      state.globalCreds = { execPin: '5555', adminPin: '9999' };
-      logAudit('SuperAdmin', 'GLOBAL_PINS_RESET', '5555/9999');
-      saveState(); loadCsShopCreds(); toast('Global PINs reset to 5555 / 9999!', 'ok');
+      if (activeAdminRole === 'platform_manager') return toast('Platform Manager cannot reset global PINs', 'err');
+      state.globalCreds = { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' };
+      logAudit(activeAdminRole, 'GLOBAL_PINS_RESET', '5555/9999/8888/7777');
+      saveState(); loadCsShopCreds(); toast('Defaults restored (5555/9999/8888/7777)!', 'ok');
     });
 
     function openForgotModal(role) {
@@ -1387,7 +1450,7 @@ notify pgrst, 'reload schema';</pre>
       const adminOk = [state.globalCreds.adminPin, '9999'].includes(ver);
       const ownerOk = ver && ver === v.ownerPin;
       if (!adminOk && !ownerOk) return toast('Verify Super Admin or Owner PIN first!', 'err');
-      const defMap = { owner: '1234', manager: '3333', cashier: '1111', kds: '2222', executive: '5555', admin: '9999' };
+      const defMap = { owner: '1234', manager: '3333', cashier: '1111', kds: '2222', executive: '5555', admin: '9999', platform_owner: '8888', platform_manager: '7777' };
       const newPin = useDefault ? defMap[fpRole] : (document.getElementById('fp-new-pin').value || '').trim();
       if (!newPin) return toast('Enter a new PIN!', 'err');
       if (fpRole === 'owner') v.ownerPin = newPin;
@@ -1396,6 +1459,8 @@ notify pgrst, 'reload schema';</pre>
       else if (fpRole === 'kds') v.kdsPin = newPin;
       else if (fpRole === 'executive') state.globalCreds.execPin = newPin;
       else if (fpRole === 'admin') state.globalCreds.adminPin = newPin;
+      else if (fpRole === 'platform_owner') state.globalCreds.platOwnerPin = newPin;
+      else if (fpRole === 'platform_manager') state.globalCreds.platManagerPin = newPin;
       logAudit('Recovery', 'PIN_RESET', `${fpRole}:${v.code}`);
       saveState(); loadCsShopCreds();
       document.getElementById('forgot-modal').classList.add('hidden');
