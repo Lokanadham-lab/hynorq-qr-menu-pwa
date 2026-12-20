@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hynorq Universal | Multi-Tenant POS, Category OS &amp; Role Portal</title>
-  <meta name="application-name" content="Hynorq SaaS" />
+  <meta name="application-name" content="Hynorq Universal" />
   <meta name="apple-mobile-web-app-title" content="Hynorq" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="manifest.json" />
@@ -135,6 +135,7 @@
       <button type="button" data-panel="owner">🏪 Shop Owner</button>
       <button type="button" data-panel="executive" style="background:#0d9488;color:#fff;">🚀 Executive</button>
       <button type="button" data-panel="admin" style="background:#7c3aed;color:#fff;">🌐 Central OS</button>
+      <button type="button" id="lang-toggle-btn" style="background:#0f766e;color:#fff;">EN / తె</button>
       <button type="button" id="open-login-modal-btn" style="background:#f97316;color:#fff;">🔐 Role Login</button>
     </nav>
   </header>
@@ -197,10 +198,17 @@
       <div class="card cust-form-grid">
         <input id="customer-name" type="text" placeholder="Customer / Patient / Guest Name" />
         <input id="customer-phone" type="tel" maxlength="10" placeholder="WhatsApp / Mobile (10 digits)" />
-        <input id="order-note" type="text" id="cat-extra-note" placeholder="Category Ref (Vehicle No / Symptoms / Bag / Slot)" />
+        <input id="order-note" type="text" placeholder="Category Ref (Vehicle No / Symptoms / Bag / Slot)" />
       </div>
 
-            <div id="recent-orders-strip" class="recent-strip hidden">
+                  <div id="combo-upsell-strip" class="card hidden" style="background:linear-gradient(135deg,#fff7ed 0%,#ffffff 100%);border:1px solid #fdba74;padding:10px 12px;">
+        <div class="row space-between" style="margin-bottom:6px;">
+          <strong style="font-size:0.84rem;color:#9a3412;">⚡ Quick Add-ons / Recommended Combos</strong>
+          <small style="color:#64748b;">1-Tap to add</small>
+        </div>
+        <div id="combo-upsell-list" class="row" style="gap:6px;"></div>
+      </div>
+      <div id="recent-orders-strip" class="recent-strip hidden">
         <div style="font-size:0.82rem;"><strong>🕒 Recent Orders:</strong> <span id="recent-orders-txt" style="color:#475569;"></span></div>
         <button type="button" class="btn btn-dark btn-sm" id="repeat-last-order-btn">↻ Repeat Last Order</button>
       </div>
@@ -518,6 +526,7 @@
               <button type="button" class="btn btn-blue" id="sb-flush-btn">Flush Retry Queue</button>
               <button type="button" class="btn btn-dark" id="sb-test-btn">Test Cloud</button>
               <button type="button" class="btn btn-outline" id="sb-disconnect-btn">Disconnect</button>
+              <button type="button" class="btn btn-red" id="sb-reset-cache-btn">Reset App Cache</button>
             </div>
             <small id="sb-status" style="display:block;margin-top:8px;font-weight:700;"></small>
           </div>
@@ -663,6 +672,11 @@ notify pgrst, 'reload schema';</pre>
       return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='260'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%230f172a'/><stop offset='100%25' stop-color='%23431407'/></linearGradient></defs><rect width='100%25' height='100%25' fill='url(%23g)'/><circle cx='420' cy='40' r='70' fill='%23f97316' fill-opacity='0.18'/><text x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23fff7ed' font-family='sans-serif' font-size='28' font-weight='800'>${label}</text></svg>`;
     }
 
+    
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
     function getCatMeta(v) { return CATEGORIES[v.categoryKey] || CATEGORIES.restaurant; }
     function getSbCfg() { const s = JSON.parse(localStorage.getItem('hynorq_univ_sb')||'null'); return (s && s.url && s.key) ? s : DEFAULT_SB; }
     function closeLoginM() { document.getElementById('login-modal').classList.add('hidden'); }
@@ -697,7 +711,11 @@ notify pgrst, 'reload schema';</pre>
         if (sbChannel) sbClient.removeChannel(sbChannel);
         sbChannel = sbClient.channel('hynorq-v19-rt').on('postgres_changes', { event:'*', schema:'public', table:'orders' }, () => pullOrdersFromCloud(true)).subscribe();
         flushRetryQueue(); pullOrdersFromCloud(false);
-      } catch (e) { setCloudPill(false, 'Offline'); }
+      } catch (e) {
+        setCloudPill(false, 'Offline');
+        const st = document.getElementById('sb-status');
+        if (st) st.textContent = 'Init Error: ' + (e.message || e);
+      }
     }
     function pullOrdersFromCloud(beepOnNew) {
       if (!sbClient) return;
@@ -786,6 +804,14 @@ notify pgrst, 'reload schema';</pre>
       const attr = document.getElementById('attr-filter').value, q = (document.getElementById('search-input').value||'').toLowerCase();
       const filtered = items.filter(i => (selectedCat==='All'||i.cat===selectedCat) && (attr==='All'||(attr==='Veg'&&i.isVeg)||(attr==='Non-Veg'&&!i.isVeg)) && (!q||i.name.toLowerCase().includes(q)));
       const blocked = !activeSub || v.openStatus==='CLOSED';
+      const upsellItems = items.filter(m => m.available !== false).slice(0, 3);
+      const uStrip = document.getElementById('combo-upsell-strip');
+      if (uStrip && upsellItems.length >= 2) {
+        uStrip.classList.remove('hidden');
+        document.getElementById('combo-upsell-list').innerHTML = upsellItems.map(m =>
+          `<button type="button" class="btn btn-outline btn-sm" data-cart-inc="${m.id}">+ ${escHtml(m.name)} (₹${m.price})</button>`
+        ).join('');
+      } else if (uStrip) uStrip.classList.add('hidden');
       const recent = state.orders.filter(o => o.venueId === v.id).slice(0, 2);
       const rStrip = document.getElementById('recent-orders-strip');
       if (recent.length) {
@@ -851,7 +877,7 @@ notify pgrst, 'reload schema';</pre>
     function printInvoice(id) {
       const o = state.orders.find(x=>String(x.id)===String(id)); if(!o) return;
       const v = getVenue(o.venueId); const w = window.open('','','width=360,height=540');
-      w.document.write(`<pre style="font-family:monospace;">${v.name} (${v.code})\n${o.id} | ${o.slot} | ${o.status}\n${(o.items||[]).map(i=>i.qty+'x '+i.name+' ₹'+(i.price*i.qty)).join('\n')}\nGST: ₹${o.gst} | TOTAL: ₹${o.total}\nUTR: ${o.utrRef||'-'}</pre>`);
+      w.document.write(`<pre style="font-family:monospace;">${escHtml(v.name)} (${escHtml(v.code)})\n${escHtml(o.id)} | ${escHtml(o.slot)} | ${escHtml(o.status)}\n${(o.items||[]).map(i=>i.qty+'x '+escHtml(i.name)+' ₹'+(i.price*i.qty)).join('\n')}\nGST: ₹${o.gst} | TOTAL: ₹${o.total}\nUTR: ${escHtml(o.utrRef||'-')}</pre>`);
       w.document.close(); w.print();
     }
 
@@ -930,6 +956,26 @@ notify pgrst, 'reload schema';</pre>
     document.getElementById('mode-select').addEventListener('change', e => selectedMode = e.target.value);
     ['attr-filter','search-input','promo-input'].forEach(id => document.getElementById(id).addEventListener('input', renderCustomer));
     document.getElementById('cat-chips').addEventListener('click', e => { const c = e.target.closest('[data-cat]'); if (c) { selectedCat=c.dataset.cat; renderCustomer(); } });
+    document.getElementById('combo-upsell-list')?.addEventListener('click', e => {
+      const b = e.target.closest('[data-cart-inc]');
+      if (b) { cart[b.dataset.cartInc] = (cart[b.dataset.cartInc] || 0) + 1; renderCustomer(); toast('Added to cart!', 'ok'); }
+    });
+    let uiLang = localStorage.getItem('hynorq_lang') || 'en';
+    function applyLang() {
+      const btn = document.getElementById('lang-toggle-btn');
+      if (btn) btn.textContent = uiLang === 'te' ? 'EN' : 'తెలుగు';
+      const p = document.getElementById('place-order-btn');
+      if (p) p.textContent = uiLang === 'te' ? 'ఆర్డర్ పంపండి' : 'Submit Order';
+      const c = document.getElementById('clear-cart-btn');
+      if (c) c.textContent = uiLang === 'te' ? 'క్లియర్' : 'Clear';
+    }
+    document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
+      uiLang = uiLang === 'te' ? 'en' : 'te';
+      localStorage.setItem('hynorq_lang', uiLang);
+      applyLang();
+      toast(uiLang === 'te' ? 'తెలుగు లేబుల్స్ ఆన్' : 'English labels ON', 'ok');
+    });
+    applyLang();
     document.getElementById('catalog-grid').addEventListener('click', e => { const i=e.target.closest('[data-cart-inc]'), d=e.target.closest('[data-cart-dec]'); if(i){cart[i.dataset.cartInc]=(cart[i.dataset.cartInc]||0)+1;renderCustomer();} if(d){cart[d.dataset.cartDec]=(cart[d.dataset.cartDec]||0)-1;if(cart[d.dataset.cartDec]<=0)delete cart[d.dataset.cartDec];renderCustomer();} });
     document.getElementById('clear-cart-btn').addEventListener('click', ()=>{ cart={}; renderCustomer(); });
     document.getElementById('repeat-last-order-btn').addEventListener('click', () => {
@@ -1032,6 +1078,20 @@ notify pgrst, 'reload schema';</pre>
       });
     });
     document.getElementById('sb-disconnect-btn').addEventListener('click', ()=>{ localStorage.removeItem('hynorq_univ_sb'); sbClient=null; saveState(); renderAdmin(); });
+    document.getElementById('sb-reset-cache-btn').addEventListener('click', async () => {
+      try {
+        localStorage.removeItem('hynorq_univ_state'); localStorage.removeItem('hynorq_univ_sb');
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      window.location.href = window.location.pathname + '?v=23';
+    });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
     populateShopSelectors(); renderCustomer(); initSupabase();
