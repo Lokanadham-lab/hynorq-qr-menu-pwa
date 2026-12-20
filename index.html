@@ -437,6 +437,15 @@
               <button type="button" class="btn" id="own-add-item-btn">+ Add</button>
               <button type="button" class="btn btn-blue btn-sm" id="own-bulk-up">+5%</button>
               <button type="button" class="btn btn-outline btn-sm" id="own-bulk-dn">-5%</button>
+              <select id="own-bulk-cat-sel" style="padding:5px 8px;font-size:0.76rem;">
+                <option value="">Bulk Cat...</option>
+                <option value="Tiffin">Tiffin</option>
+                <option value="Biryani">Biryani</option>
+                <option value="Beverages">Beverages</option>
+                <option value="General">General</option>
+              </select>
+              <button type="button" class="btn btn-teal btn-sm" id="own-bulk-cat-btn">Apply Cat</button>
+              <button type="button" class="btn btn-dark btn-sm" id="own-bulk-veg-btn">Toggle Veg/Std</button>
             </div>
             <div id="own-menu-table" style="overflow-x:auto;margin-top:10px;"></div>
           </div>
@@ -567,6 +576,7 @@
               <button type="button" class="btn btn-green" id="sb-auto-sync-btn">🔄 Auto-Cloud: ON</button>
             </div>
             <small id="sb-status" style="display:block;margin-top:8px;font-weight:700;"></small>
+            <div id="sb-retry-diag" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:0.8rem;"></div>
           </div>
         </div>
         <div class="sub-panel" id="atab-sql">
@@ -773,6 +783,33 @@ notify pgrst, 'reload schema';</pre>
     </div>
   </div>
 
+
+  <!-- EDIT MENU ITEM MODAL -->
+  <div id="edit-menu-modal" class="modal-backdrop hidden">
+    <div class="card" style="max-width:520px;width:100%;margin:0;max-height:90vh;overflow-y:auto;">
+      <div class="row space-between" style="margin-bottom:8px;">
+        <h3>✏️ Edit Menu Item</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-edit-menu-modal">✕</button>
+      </div>
+      <input type="hidden" id="em-id" />
+      <div class="form-grid">
+        <div class="field"><label>Name *</label><input id="em-name" type="text" /></div>
+        <div class="field"><label>Category</label><input id="em-cat" type="text" /></div>
+        <div class="field"><label>Price ₹ *</label><input id="em-price" type="number" /></div>
+        <div class="field"><label>MRP ₹</label><input id="em-mrp" type="number" /></div>
+        <div class="field"><label>Type</label><select id="em-veg"><option value="true">Veg/Std</option><option value="false">Non-Veg/Exp</option></select></div>
+        <div class="field"><label>Tag</label><select id="em-tag"><option value="">None</option><option value="Bestseller">Bestseller</option><option value="Chef Pick">Chef Pick</option><option value="Fast">Fast</option></select></div>
+        <div class="field"><label>Image URL</label><input id="em-img" type="url" placeholder="https://..." /></div>
+        <div class="field"><label>Upload Photo</label><input id="em-file" type="file" accept="image/*" /></div>
+      </div>
+      <div class="field" style="margin-top:8px;"><label>Description</label><textarea id="em-desc" placeholder="Short description for customer QR menu..."></textarea></div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" class="btn btn-green" id="em-save-btn">Save &amp; Cloud Sync</button>
+        <button type="button" class="btn btn-outline" id="em-clear-img-btn">Remove Photo</button>
+      </div>
+    </div>
+  </div>
+
   <footer>Powered by <strong id="ft-plat-name">Lokanadh Digital Services</strong> • <button type="button" id="open-platform-about-btn" style="background:none;border:none;color:#2563eb;font-weight:700;cursor:pointer;text-decoration:underline;">About Platform</button> • Support: <a id="ft-plat-phone" href="tel:7013094050">7013094050</a></footer>
 
   <script>
@@ -807,7 +844,7 @@ notify pgrst, 'reload schema';</pre>
         phone: '7013094050',
         email: 'support@hynorq.com',
         website: 'https://stamprivo-app.vercel.app',
-        version: 'V40',
+        version: 'V42',
         desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
       },
       globalCreds: { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' }
@@ -1165,7 +1202,7 @@ notify pgrst, 'reload schema';</pre>
       const items = state.menu.filter(m=>m.venueId===v.id);
       document.getElementById('manager-kpi-grid').innerHTML = `<div class="stat-box"><small>Status</small><strong>${v.openStatus}</strong></div><div class="stat-box"><small>Menu</small><strong>${items.length}</strong></div><div class="stat-box"><small>Staff Logs</small><strong>${state.attendance.filter(a=>a.venueId===v.id).length}</strong></div>`;
       document.getElementById('att-log').innerHTML = state.attendance.filter(a=>a.venueId===v.id).slice(0,8).map(a=>`• ${a.ts}: <strong>${a.name}</strong> (${a.role}) - ${a.type}`).join('<br/>');
-      document.getElementById('mgr-menu-table').innerHTML = `<table><thead><tr><th>Item</th><th>Cat</th><th>Price ₹</th><th>Stock</th></tr></thead><tbody>${items.map(i=>`<tr><td>${i.name}</td><td>${i.cat}</td><td><input type="number" value="${i.price}" style="width:78px;" data-mgr-price="${i.id}"/></td><td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-mgr-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('mgr-menu-table').innerHTML = `<table><thead><tr><th>Item</th><th>Cat</th><th>Price ₹</th><th>Stock</th><th>Edit</th></tr></thead><tbody>${items.map(i=>`<tr><td>${i.name}</td><td>${i.cat}</td><td><input type="number" value="${i.price}" style="width:78px;" data-mgr-price="${i.id}"/></td><td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-mgr-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td></tr>`).join('')}</tbody></table>`;
     }
 
     function renderOwner() {
@@ -1179,7 +1216,7 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('own-slots-preview').innerHTML = (v.slots||[]).map(s=>`<span class="badge soldout">${getCatMeta(v).slot} ${s}</span>`).join('');
       document.getElementById('own-sub-info').innerHTML = `<strong>Plan:</strong> ${v.plan} • <strong>Valid Until:</strong> ${v.validUntil} • <strong>Status:</strong> ${isSubActive(v)?'Active':'Expired'}<br/><small style="color:var(--muted);">Plan renewal &amp; validity extensions are managed in Central OS (Super Admin).</small>`;
       const items = state.menu.filter(m=>m.venueId===v.id);
-      document.getElementById('own-menu-table').innerHTML = `<table><thead><tr><th>Name</th><th>Cat</th><th>Price</th><th>MRP</th><th>Stock</th><th>Del</th></tr></thead><tbody>${items.map(i=>`<tr><td><input type="text" value="${i.name}" data-own-f="${i.id}:name"/></td><td><input type="text" value="${i.cat}" data-own-f="${i.id}:cat" style="width:90px;"/></td><td><input type="number" value="${i.price}" data-own-f="${i.id}:price" style="width:72px;"/></td><td><input type="number" value="${i.mrp||''}" data-own-f="${i.id}:mrp" style="width:72px;"/></td><td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-own-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td><td><button type="button" class="btn btn-red btn-sm" data-own-del="${i.id}">✕</button></td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('own-menu-table').innerHTML = `<table><thead><tr><th>Name</th><th>Cat</th><th>Price</th><th>MRP</th><th>Stock</th><th>Edit</th><th>Del</th></tr></thead><tbody>${items.map(i=>`<tr><td><input type="text" value="${i.name}" data-own-f="${i.id}:name"/></td><td><input type="text" value="${i.cat}" data-own-f="${i.id}:cat" style="width:90px;"/></td><td><input type="number" value="${i.price}" data-own-f="${i.id}:price" style="width:72px;"/></td><td><input type="number" value="${i.mrp||''}" data-own-f="${i.id}:mrp" style="width:72px;"/></td><td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-own-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td><td><button type="button" class="btn btn-red btn-sm" data-own-del="${i.id}">✕</button></td></tr>`).join('')}</tbody></table>`;
     }
 
     function showExecQrKit(id) {
@@ -1392,7 +1429,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=40';
+      window.location.href = window.location.pathname + '?v=42';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
@@ -1785,7 +1822,207 @@ notify pgrst, 'reload schema';</pre>
           state.menu = state.menu.filter(m => m.venueId !== v.id).concat(snap.menu);
         }
         logAudit(activeAdminRole, 'SNAPSHOT_PULLED', v.code);
-        saveState(); populateShopSelectors(); renderCustomer(); toast('Snapshot restored!', 'ok');
+        saveState(); populateShopSelectors(); renderCustomer();
+
+    // V42: Last Pulled Badge, Manager Edit Parity, Bulk Tools, Offline Retry Diagnostics
+    let _lastPulledAt = '';
+
+    function updateLastPulledLabel() {
+      const el = document.getElementById('sb-last-pulled');
+      if (el) el.textContent = _lastPulledAt ? ('Last Pulled: ' + _lastPulledAt) : 'Last Pulled: Not yet';
+    }
+
+    const _prevPullSnapV42 = pullFullSnapshotFromCloud;
+    pullFullSnapshotFromCloud = function(silent) {
+      _lastPulledAt = new Date().toLocaleTimeString();
+      updateLastPulledLabel();
+      return _prevPullSnapV42(silent);
+    };
+
+    // Manager Edit Parity (reuses V41 Edit Menu Item modal)
+    const _origRenderMgrV42 = renderManager;
+    renderManager = function() {
+      _origRenderMgrV42();
+      const v = getVenue(sessionVenue.manager || state.activeVenueId);
+      const items = state.menu.filter(m => m.venueId === v.id);
+      const tbl = document.getElementById('mgr-menu-table');
+      if (!tbl) return;
+      tbl.innerHTML = `<table><thead><tr><th>Item</th><th>Cat</th><th>Price ₹</th><th>Stock</th><th>Edit</th></tr></thead><tbody>${items.map(i => `
+        <tr>
+          <td><strong>${escHtml(i.name)}</strong></td>
+          <td>${escHtml(i.cat || 'General')}</td>
+          <td><input type="number" value="${i.price}" style="width:78px;" data-mgr-price="${i.id}"/></td>
+          <td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-mgr-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td>
+          <td><button type="button" class="btn btn-blue btn-sm" data-mgr-edit="${i.id}">✏️ Edit</button></td>
+        </tr>`).join('')}</tbody></table>`;
+    };
+
+    document.getElementById('mgr-menu-table')?.addEventListener('click', (e) => {
+      const eb = e.target.closest('[data-mgr-edit]');
+      if (!eb) return;
+      const it = state.menu.find(m => m.id === eb.dataset.mgrEdit);
+      if (!it) return;
+      _emPendingPhoto = it.img || '';
+      document.getElementById('em-id').value = it.id;
+      document.getElementById('em-name').value = it.name || '';
+      document.getElementById('em-cat').value = it.cat || 'General';
+      document.getElementById('em-price').value = it.price ?? 0;
+      document.getElementById('em-mrp').value = it.mrp ?? '';
+      document.getElementById('em-veg').value = it.isVeg === false ? 'false' : 'true';
+      document.getElementById('em-tag').value = it.tag || '';
+      document.getElementById('em-img').value = (it.img && !it.img.startsWith('data:')) ? it.img : '';
+      document.getElementById('em-desc').value = it.desc || '';
+      const fEl = document.getElementById('em-file');
+      if (fEl) fEl.value = '';
+      document.getElementById('edit-menu-modal').classList.remove('hidden');
+    });
+
+    // Bulk Category & Veg/Std Toggle in Shop Owner
+    document.getElementById('own-bulk-cat-btn')?.addEventListener('click', () => {
+      const cat = (document.getElementById('own-bulk-cat-sel')?.value || '').trim();
+      if (!cat) return toast('Select a category first', 'err');
+      const v = getVenue(sessionVenue.owner || state.activeVenueId);
+      state.menu.filter(m => m.venueId === v.id).forEach(m => { m.cat = cat; });
+      logAudit('Owner', 'BULK_CAT_UPDATE', `${v.code} -> ${cat}`);
+      saveState(); renderOwner(); renderCustomer();
+      toast('Updated category for all shop items!', 'ok');
+    });
+
+    document.getElementById('own-bulk-veg-btn')?.addEventListener('click', () => {
+      const v = getVenue(sessionVenue.owner || state.activeVenueId);
+      state.menu.filter(m => m.venueId === v.id).forEach(m => { m.isVeg = !m.isVeg; });
+      logAudit('Owner', 'BULK_TYPE_TOGGLE', v.code);
+      saveState(); renderOwner(); renderCustomer();
+      toast('Toggled Veg/Std for all shop items!', 'ok');
+    });
+
+    // Offline Queue Diagnostics in Central OS -> Cloud tab
+    function renderRetryDiagnostics() {
+      const el = document.getElementById('sb-retry-diag');
+      if (!el) return;
+      if (!state.retryQueue || !state.retryQueue.length) {
+        el.innerHTML = '<span style="color:var(--green);font-weight:700;">✅ Retry Queue Empty (No pending offline ops)</span>';
+        return;
+      }
+      const rows = state.retryQueue.slice(0, 10).map((op, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escHtml(op.type || 'op')}</td>
+          <td><code>${escHtml(op.id || (op.payload && op.payload.id) || '-')}</code></td>
+          <td><button type="button" class="btn btn-red btn-sm" data-drop-retry="${idx}">Drop</button></td>
+        </tr>`).join('');
+      el.innerHTML = `<strong>Pending Retry Queue (${state.retryQueue.length}):</strong>
+        <table style="margin-top:6px;"><thead><tr><th>#</th><th>Type</th><th>ID</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    document.getElementById('sb-retry-diag')?.addEventListener('click', (e) => {
+      const db = e.target.closest('[data-drop-retry]');
+      if (!db) return;
+      const idx = parseInt(db.dataset.dropRetry, 10);
+      if (!isNaN(idx)) {
+        state.retryQueue.splice(idx, 1);
+        saveState();
+        renderAdmin();
+        toast('Dropped queued item', 'ok');
+      }
+    });
+
+    const _origRenderAdminV42 = renderAdmin;
+    renderAdmin = function() {
+      _origRenderAdminV42();
+      updateLastPulledLabel();
+      renderRetryDiagnostics();
+    };
+
+
+    // V41: Full Menu Item Edit / Update Modal (Name, Cat, Price, MRP, Type, Tag, Desc, Photo) + Auto-Cloud Sync
+    const _origRenderOwnerV41 = renderOwner;
+    renderOwner = function() {
+      _origRenderOwnerV41();
+      const v = getVenue(sessionVenue.owner || state.activeVenueId);
+      const items = state.menu.filter(m => m.venueId === v.id);
+      const tbl = document.getElementById('own-menu-table');
+      if (!tbl) return;
+      tbl.innerHTML = `<table><thead><tr><th>Name</th><th>Cat</th><th>Price</th><th>MRP</th><th>Stock</th><th>Edit</th><th>Del</th></tr></thead><tbody>${items.map(i => `
+        <tr>
+          <td><strong>${escHtml(i.name)}</strong>${i.desc ? `<div style="font-size:0.72rem;color:var(--muted);">${escHtml(i.desc)}</div>` : ''}</td>
+          <td>${escHtml(i.cat || 'General')}</td>
+          <td>₹${Number(i.price || 0)}</td>
+          <td>${i.mrp ? '₹' + Number(i.mrp) : '-'}</td>
+          <td><button type="button" class="btn btn-sm ${i.available!==false?'btn-green':'btn-outline'}" data-own-stock="${i.id}">${i.available!==false?'In Stock':'Sold Out'}</button></td>
+          <td><button type="button" class="btn btn-blue btn-sm" data-own-edit="${i.id}">✏️ Edit</button></td>
+          <td><button type="button" class="btn btn-red btn-sm" data-own-del="${i.id}">✕</button></td>
+        </tr>`).join('')}</tbody></table>`;
+    };
+
+    let _emPendingPhoto = '';
+    document.getElementById('own-menu-table')?.addEventListener('click', (e) => {
+      const eb = e.target.closest('[data-own-edit]');
+      if (!eb) return;
+      const it = state.menu.find(m => m.id === eb.dataset.ownEdit);
+      if (!it) return;
+      _emPendingPhoto = it.img || '';
+      document.getElementById('em-id').value = it.id;
+      document.getElementById('em-name').value = it.name || '';
+      document.getElementById('em-cat').value = it.cat || 'General';
+      document.getElementById('em-price').value = it.price ?? 0;
+      document.getElementById('em-mrp').value = it.mrp ?? '';
+      document.getElementById('em-veg').value = it.isVeg === false ? 'false' : 'true';
+      document.getElementById('em-tag').value = it.tag || '';
+      document.getElementById('em-img').value = (it.img && !it.img.startsWith('data:')) ? it.img : '';
+      document.getElementById('em-desc').value = it.desc || '';
+      const fEl = document.getElementById('em-file');
+      if (fEl) fEl.value = '';
+      document.getElementById('edit-menu-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-edit-menu-modal')?.addEventListener('click', () => {
+      document.getElementById('edit-menu-modal').classList.add('hidden');
+    });
+
+    document.getElementById('em-clear-img-btn')?.addEventListener('click', () => {
+      _emPendingPhoto = '';
+      document.getElementById('em-img').value = '';
+      const fEl = document.getElementById('em-file');
+      if (fEl) fEl.value = '';
+      toast('Photo cleared (save to apply)', 'ok');
+    });
+
+    document.getElementById('em-save-btn')?.addEventListener('click', () => {
+      const id = document.getElementById('em-id').value;
+      const it = state.menu.find(m => m.id === id);
+      if (!it) return;
+      const name = document.getElementById('em-name').value.trim();
+      const price = parseFloat(document.getElementById('em-price').value);
+      if (!name || isNaN(price)) return toast('Name & Price required', 'err');
+      const urlImg = document.getElementById('em-img').value.trim();
+      const fileEl = document.getElementById('em-file');
+
+      const commitSave = (finalImg) => {
+        it.name = name;
+        it.cat = document.getElementById('em-cat').value.trim() || 'General';
+        it.price = Math.max(0, price);
+        it.mrp = Math.max(0, parseFloat(document.getElementById('em-mrp').value) || 0);
+        it.isVeg = document.getElementById('em-veg').value === 'true';
+        it.tag = document.getElementById('em-tag').value || '';
+        it.desc = document.getElementById('em-desc').value.trim();
+        it.img = finalImg;
+        logAudit('Owner', 'MENU_ITEM_UPDATED', `${it.name} (₹${it.price})`);
+        saveState();
+        renderOwner();
+        renderManager();
+        renderCustomer();
+        document.getElementById('edit-menu-modal').classList.add('hidden');
+        toast('Menu item updated & synced to cloud!', 'ok');
+      };
+
+      if (fileEl && fileEl.files && fileEl.files[0]) {
+        compressImageFile(fileEl.files[0], (imgData) => commitSave(imgData || urlImg || _emPendingPhoto || ''));
+      } else {
+        commitSave(urlImg || _emPendingPhoto || '');
+      }
+    });
+ toast('Snapshot restored!', 'ok');
       }).catch(err => toast('Snapshot pull error: ' + shortErrMsg(err), 'err'));
     });
 
