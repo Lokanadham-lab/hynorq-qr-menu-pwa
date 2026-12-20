@@ -154,6 +154,7 @@
               <span class="badge" style="background:#334155;color:#e2e8f0;" id="cust-code-badge">HYQ-001</span>
               <span class="badge" style="background:#16a34a;color:#fff;" id="cust-status-badge">OPEN</span>
               <span class="badge" style="background:#475569;color:#fff;" id="cust-plan-badge">Pro</span>
+              <button type="button" class="badge" style="background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;cursor:pointer;" id="open-shop-about-btn">ℹ️ About Shop</button>
             </div>
             <h2 id="cust-venue-name" style="font-size:1.25rem;">Sri Sai Tiffin &amp; Coffee Hub</h2>
             <small style="color:#cbd5e1;" id="cust-venue-meta"></small>
@@ -234,6 +235,7 @@
           <select id="kds-shop-sel" style="min-width:210px;"></select>
           <input id="kds-pin-input" type="password" placeholder="KDS / Manager / Owner PIN" />
           <button type="button" class="btn" id="unlock-kds-btn">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="kds">Forgot PIN?</button>
         </div>
       </div>
       <div id="kds-content" class="hidden">
@@ -261,6 +263,7 @@
           <select id="cashier-shop-sel" style="min-width:210px;"></select>
           <input id="cashier-pin-input" type="password" placeholder="Cashier / Manager / Owner PIN" />
           <button type="button" class="btn" id="unlock-cashier-btn">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="cashier">Forgot PIN?</button>
         </div>
       </div>
       <div id="cashier-content" class="hidden">
@@ -312,6 +315,7 @@
           <input id="manager-id-input" type="text" placeholder="Manager ID (MGR01)" style="width:155px;" />
           <input id="manager-pin-input" type="password" placeholder="PIN (3333)" />
           <button type="button" class="btn btn-teal" id="unlock-manager-btn">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="manager">Forgot PIN?</button>
         </div>
       </div>
       <div id="manager-content" class="hidden">
@@ -369,6 +373,7 @@
           <input id="owner-id-input" type="text" placeholder="Owner ID (OWN01)" style="width:155px;" />
           <input id="owner-pin-input" type="password" placeholder="PIN (1234)" />
           <button type="button" class="btn" id="unlock-owner-btn">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="owner">Forgot PIN?</button>
         </div>
       </div>
       <div id="owner-content" class="hidden">
@@ -394,6 +399,7 @@
               <div class="field"><label>Promo %</label><input id="own-promo-pct" type="number" /></div>
             </div>
             <div class="field" style="margin-top:8px;"><label>Address</label><textarea id="own-address"></textarea></div>
+            <div class="field" style="margin-top:8px;"><label>About Shop (మీ షాప్ గురించి వివరాలు)</label><textarea id="own-about" placeholder="మా షాప్ ప్రత్యేకతలు, హోమ్ డెలివరీ, క్వాలిటీ వివరాలు..."></textarea></div>
             <div class="row" style="margin-top:10px;">
               <button type="button" class="btn" id="save-profile-btn">Save Profile</button>
               <button type="button" class="btn btn-outline" id="apply-cat-preset-btn">Load Category Catalog</button>
@@ -462,6 +468,7 @@
           <input id="exec-name-input" type="text" placeholder="Executive Name" />
           <input id="exec-pin-input" type="password" placeholder="PIN (5555)" />
           <button type="button" class="btn btn-teal" id="unlock-exec-btn">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="executive">Forgot PIN?</button>
         </div>
       </div>
       <div id="exec-content" class="hidden">
@@ -499,6 +506,7 @@
         <div class="row" style="margin-top:8px;">
           <input id="admin-pin-input" type="password" placeholder="Master PIN (9999)" />
           <button type="button" class="btn btn-purple" id="unlock-admin-btn">Enter Central OS</button>
+          <button type="button" class="btn btn-outline btn-sm" data-forgot-role="admin">Forgot PIN?</button>
         </div>
       </div>
       <div id="admin-content" class="hidden">
@@ -507,6 +515,8 @@
           <button type="button" class="tab-btn active" data-atab="tenants">🏪 Tenants &amp; Subscriptions</button>
           <button type="button" class="tab-btn" data-atab="cloud">☁ Supabase &amp; Retry</button>
           <button type="button" class="tab-btn" data-atab="sql">🛡 Production SQL &amp; RLS</button>
+          <button type="button" class="tab-btn" data-atab="creds">🔐 Logins &amp; Reset</button>
+          <button type="button" class="tab-btn" data-atab="platform">ℹ Platform About</button>
           <button type="button" class="tab-btn" data-atab="audit">📜 Audit Logs</button>
         </div>
         <div class="sub-panel active" id="atab-tenants">
@@ -551,6 +561,53 @@ notify pgrst, 'reload schema';</pre>
             <button type="button" class="btn btn-dark btn-sm" style="margin-top:8px;" onclick="navigator.clipboard?.writeText(document.getElementById('sql-snippet').textContent);toast('SQL copied!','ok')">Copy SQL</button>
           </div>
         </div>
+        <div class="sub-panel" id="atab-creds">
+          <div class="card">
+            <h3>Central OS — All Logins Change &amp; Reset (Super Admin)</h3>
+            <div class="row" style="margin-top:8px;">
+              <select id="cs-cred-shop-sel" style="min-width:220px;"></select>
+              <button type="button" class="btn btn-outline btn-sm" id="cs-load-creds-btn">Load Shop</button>
+              <button type="button" class="btn btn-amber btn-sm" id="cs-reset-shop-defaults-btn">Reset Shop to Default PINs</button>
+            </div>
+            <div class="form-grid" style="margin-top:10px;">
+              <div class="field"><label>Owner ID</label><input id="cs-oid" type="text" /></div>
+              <div class="field"><label>Owner PIN</label><input id="cs-opin" type="text" /></div>
+              <div class="field"><label>Manager ID</label><input id="cs-mid" type="text" /></div>
+              <div class="field"><label>Manager PIN</label><input id="cs-mpin" type="text" /></div>
+              <div class="field"><label>Cashier PIN</label><input id="cs-cpin" type="text" /></div>
+              <div class="field"><label>KDS PIN</label><input id="cs-kpin" type="text" /></div>
+            </div>
+            <button type="button" class="btn btn-green" id="cs-save-shop-creds-btn" style="margin-top:10px;">Save Shop Credentials</button>
+            <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+            <h4>Global Portal PINs (Executive &amp; Super Admin)</h4>
+            <div class="form-grid" style="margin-top:8px;">
+              <div class="field"><label>Executive PIN</label><input id="cs-exec-pin" type="text" /></div>
+              <div class="field"><label>Super Admin Master PIN</label><input id="cs-admin-pin" type="text" /></div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-purple" id="cs-save-global-pins-btn">Save Global PINs</button>
+              <button type="button" class="btn btn-outline btn-sm" id="cs-reset-global-pins-btn">Reset Global PINs (5555 / 9999)</button>
+            </div>
+          </div>
+        </div>
+        <div class="sub-panel" id="atab-platform">
+          <div class="card">
+            <h3>Platform About (Super Admin Settings)</h3>
+            <div class="form-grid" style="margin-top:8px;">
+              <div class="field"><label>Platform Name</label><input id="adm-plat-name" type="text" /></div>
+              <div class="field"><label>Tagline</label><input id="adm-plat-tagline" type="text" /></div>
+              <div class="field"><label>Support Phone</label><input id="adm-plat-phone" type="tel" /></div>
+              <div class="field"><label>Support Email</label><input id="adm-plat-email" type="email" /></div>
+              <div class="field"><label>Website URL</label><input id="adm-plat-web" type="url" /></div>
+              <div class="field"><label>Version</label><input id="adm-plat-ver" type="text" /></div>
+            </div>
+            <div class="field" style="margin-top:8px;"><label>About Platform Description</label><textarea id="adm-plat-desc" style="min-height:80px;"></textarea></div>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-purple" id="save-platform-about-btn">Save Platform About</button>
+              <button type="button" class="btn btn-outline" id="preview-platform-about-btn">Preview Popup</button>
+            </div>
+          </div>
+        </div>
         <div class="sub-panel" id="atab-audit">
           <div class="card">
             <div class="row space-between"><h3>Audit Logs</h3><button type="button" class="btn btn-outline btn-sm" id="clear-audit-btn">Clear</button></div>
@@ -581,7 +638,50 @@ notify pgrst, 'reload schema';</pre>
     </div>
   </div>
 
-  <footer>Powered by <strong>Lokanadh Digital Services</strong> • Hynorq Universal • Support: <a href="tel:7013094050">7013094050</a></footer>
+
+  <!-- SHOP ABOUT MODAL -->
+  <div id="shop-about-modal" class="modal-backdrop hidden">
+    <div class="card" style="max-width:480px;width:100%;margin:0;max-height:90vh;overflow-y:auto;">
+      <div class="row space-between" style="margin-bottom:8px;">
+        <h3 id="sa-title">About Shop</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-shop-about-modal">✕</button>
+      </div>
+      <div id="sa-body" style="font-size:0.86rem;line-height:1.5;color:#334155;"></div>
+    </div>
+  </div>
+
+  <!-- PLATFORM ABOUT MODAL -->
+  <div id="platform-about-modal" class="modal-backdrop hidden">
+    <div class="card" style="max-width:480px;width:100%;margin:0;max-height:90vh;overflow-y:auto;">
+      <div class="row space-between" style="margin-bottom:8px;">
+        <h3 id="pa-title">About Hynorq Universal</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-platform-about-modal">✕</button>
+      </div>
+      <div id="pa-body" style="font-size:0.86rem;line-height:1.5;color:#334155;"></div>
+    </div>
+  </div>
+
+
+  <!-- FORGOT PASSWORD / PIN RECOVERY MODAL -->
+  <div id="forgot-modal" class="modal-backdrop hidden">
+    <div class="card" style="max-width:460px;width:100%;margin:0;">
+      <div class="row space-between" style="margin-bottom:8px;">
+        <h3 id="fp-title">Forgot PIN / Credential Recovery</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="close-forgot-modal">✕</button>
+      </div>
+      <div id="fp-body" style="font-size:0.85rem;line-height:1.5;color:#334155;"></div>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="field"><label>Verify Master / Owner PIN</label><input id="fp-verify-pin" type="password" placeholder="9999 or Owner PIN" /></div>
+        <div class="field"><label>New PIN (optional)</label><input id="fp-new-pin" type="text" placeholder="e.g. 4444" /></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" class="btn btn-green btn-sm" id="fp-apply-btn">Reset / Set New PIN</button>
+        <button type="button" class="btn btn-outline btn-sm" id="fp-default-btn">Restore Default PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Powered by <strong id="ft-plat-name">Lokanadh Digital Services</strong> • <button type="button" id="open-platform-about-btn" style="background:none;border:none;color:#2563eb;font-weight:700;cursor:pointer;text-decoration:underline;">About Platform</button> • Support: <a id="ft-plat-phone" href="tel:7013094050">7013094050</a></footer>
 
   <script>
     const CATEGORIES = {
@@ -607,7 +707,18 @@ notify pgrst, 'reload schema';</pre>
         { id: 'm2', venueId: 'v1', name: 'Chicken Dum Biryani', cat: 'Biryani', price: 240, mrp: 260, isVeg: false, available: true },
         { id: 'm3', venueId: 'v1', name: 'Filter Coffee', cat: 'Beverages', price: 25, mrp: 30, isVeg: true, available: true }
       ],
-      orders: [], auditLogs: [], attendance: [], retryQueue: []
+      orders: [], auditLogs: [], attendance: [], retryQueue: [],
+      platformAbout: {
+        name: 'HYNORQ UNIVERSAL',
+        poweredBy: 'Lokanadh Digital Services',
+        tagline: 'Multi-Tenant QR Menu, POS, KDS & Billing OS',
+        phone: '7013094050',
+        email: 'support@hynorq.com',
+        website: 'https://stamprivo-app.vercel.app',
+        version: 'V31',
+        desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
+      },
+      globalCreds: { execPin: '5555', adminPin: '9999' }
     };
 
     const DEFAULT_SB = { url: 'https://oppjmphaukydwumwnhug.supabase.co', key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB' };
@@ -620,6 +731,8 @@ notify pgrst, 'reload schema';</pre>
     } catch (e) {}
     if (!state) state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     ['auditLogs','attendance','retryQueue'].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
+    if (!state.platformAbout) state.platformAbout = JSON.parse(JSON.stringify(DEFAULT_STATE.platformAbout));
+    if (!state.globalCreds) state.globalCreds = { execPin: '5555', adminPin: '9999' };
     state.venues.forEach((v, i) => {
       if (!v.code) v.code = 'HYQ-' + String(i+1).padStart(3,'0');
       if (!v.validUntil) v.validUntil = new Date(Date.now()+30*86400000).toISOString().slice(0,10);
@@ -955,7 +1068,7 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('owner-shop-lbl').textContent = `${v.code} • ${v.name}`;
       document.getElementById('own-category').innerHTML = Object.entries(CATEGORIES).map(([k,m])=>`<option value="${k}" ${k===v.categoryKey?'selected':''}>${m.label}</option>`).join('');
       ['name','phone','upiId','gst','regNo','hours','reviewUrl','promoCode','promoPct','address'].forEach(k=>{});
-      document.getElementById('own-name').value=v.name||''; document.getElementById('own-phone').value=v.phone||''; document.getElementById('own-upi').value=v.upiId||''; document.getElementById('own-gst').value=v.gst??5; document.getElementById('own-reg').value=v.regNo||''; document.getElementById('own-hours').value=v.hours||''; document.getElementById('own-review').value=v.reviewUrl||''; document.getElementById('own-promo-code').value=v.promoCode||''; document.getElementById('own-promo-pct').value=v.promoPct??0; document.getElementById('own-address').value=v.address||'';
+      document.getElementById('own-name').value=v.name||''; document.getElementById('own-phone').value=v.phone||''; document.getElementById('own-upi').value=v.upiId||''; document.getElementById('own-gst').value=v.gst??5; document.getElementById('own-reg').value=v.regNo||''; document.getElementById('own-hours').value=v.hours||''; document.getElementById('own-review').value=v.reviewUrl||''; document.getElementById('own-promo-code').value=v.promoCode||''; document.getElementById('own-promo-pct').value=v.promoPct??0; document.getElementById('own-address').value=v.address||''; const oa=document.getElementById('own-about'); if(oa) oa.value=v.about||'';
       document.getElementById('own-cred-oid').value=v.ownerId; document.getElementById('own-cred-opin').value=v.ownerPin; document.getElementById('own-cred-mid').value=v.managerId; document.getElementById('own-cred-mpin').value=v.managerPin; document.getElementById('own-cred-cpin').value=v.cashierPin; document.getElementById('own-cred-kpin').value=v.kdsPin;
       document.getElementById('own-slot-count').value=v.slotCount||12; document.getElementById('own-slot-prefix').value=v.slotPrefix||'';
       document.getElementById('own-slots-preview').innerHTML = (v.slots||[]).map(s=>`<span class="badge soldout">${getCatMeta(v).slot} ${s}</span>`).join('');
@@ -979,6 +1092,16 @@ notify pgrst, 'reload schema';</pre>
       const mrr = state.venues.reduce((s,v)=>s+(v.plan==='Enterprise'?1999:(v.plan==='Starter'?499:999)),0);
       document.getElementById('central-kpi-grid').innerHTML = `<div class="stat-box"><small>Tenants</small><strong>${state.venues.length}</strong></div><div class="stat-box"><small>Est. MRR</small><strong>₹${mrr}</strong></div><div class="stat-box"><small>Orders</small><strong>${state.orders.length}</strong></div><div class="stat-box"><small>Paid GMV</small><strong>₹${gmv.toFixed(0)}</strong></div>`;
       document.getElementById('admin-venues-table').innerHTML = `<table><thead><tr><th>Code</th><th>Shop</th><th>Plan</th><th>Valid Until</th><th>+30d</th><th>Status</th><th>Open</th></tr></thead><tbody>${state.venues.map(v=>`<tr><td><strong>${v.code}</strong></td><td>${v.name}</td><td><select data-adm-plan="${v.id}"><option ${v.plan==='Starter'?'selected':''}>Starter</option><option ${v.plan==='Pro'?'selected':''}>Pro</option><option ${v.plan==='Enterprise'?'selected':''}>Enterprise</option></select></td><td>${v.validUntil}</td><td><button type="button" class="btn btn-blue btn-sm" data-adm-renew="${v.id}">+30d</button></td><td><button type="button" class="btn btn-sm ${v.active!==false?'btn-green':'btn-red'}" data-adm-toggle="${v.id}">${v.active!==false?'Active':'Suspended'}</button></td><td><button type="button" class="btn btn-dark btn-sm" data-adm-open="${v.id}">Open</button></td></tr>`).join('')}</tbody></table>`;
+      const pa = state.platformAbout || DEFAULT_STATE.platformAbout;
+      if (document.getElementById('adm-plat-name')) {
+        document.getElementById('adm-plat-name').value = pa.name || '';
+        document.getElementById('adm-plat-tagline').value = pa.tagline || '';
+        document.getElementById('adm-plat-phone').value = pa.phone || '';
+        document.getElementById('adm-plat-email').value = pa.email || '';
+        document.getElementById('adm-plat-web').value = pa.website || '';
+        document.getElementById('adm-plat-ver').value = pa.version || '';
+        document.getElementById('adm-plat-desc').value = pa.desc || '';
+      }
       document.getElementById('sb-status').textContent = sbClient ? `Connected: ${getSbCfg().url} (Retry Queue: ${state.retryQueue.length})` : `Offline (Retry Queue: ${state.retryQueue.length})`;
       document.getElementById('audit-log-table').innerHTML = `<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Details</th></tr></thead><tbody>${state.auditLogs.slice(0,50).map(l=>`<tr><td>${l.ts}</td><td>${l.actor}</td><td>${l.action}</td><td>${l.details}</td></tr>`).join('')}</tbody></table>`;
     }
@@ -1065,7 +1188,7 @@ notify pgrst, 'reload schema';</pre>
     document.getElementById('unlock-owner-btn').addEventListener('click', ()=>{ const v=getVenue(document.getElementById('owner-shop-sel').value), oid=document.getElementById('owner-id-input').value.trim(), p=document.getElementById('owner-pin-input').value.trim(); if((!oid||oid===v.ownerId)&&p===v.ownerPin){sessionVenue.owner=v.id;document.getElementById('owner-lock').classList.add('hidden');document.getElementById('owner-content').classList.remove('hidden');renderOwner();}else toast('Invalid Owner login','err'); });
     document.getElementById('lock-owner-btn').addEventListener('click', ()=>{ sessionVenue.owner=null;document.getElementById('owner-lock').classList.remove('hidden');document.getElementById('owner-content').classList.add('hidden'); });
     document.getElementById('owner-tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-otab]'); if(!b) return; document.querySelectorAll('#owner-tabs .tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('#owner-content .sub-panel').forEach(x=>x.classList.remove('active')); document.getElementById('otab-'+b.dataset.otab).classList.add('active'); });
-    document.getElementById('save-profile-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner); v.name=document.getElementById('own-name').value.trim()||v.name; v.categoryKey=document.getElementById('own-category').value; v.phone=document.getElementById('own-phone').value.trim(); v.upiId=document.getElementById('own-upi').value.trim()||v.upiId; v.gst=parseFloat(document.getElementById('own-gst').value)||0; v.regNo=document.getElementById('own-reg').value.trim(); v.hours=document.getElementById('own-hours').value.trim(); v.reviewUrl=document.getElementById('own-review').value.trim(); v.promoCode=document.getElementById('own-promo-code').value.trim().toUpperCase(); v.promoPct=parseFloat(document.getElementById('own-promo-pct').value)||0; v.address=document.getElementById('own-address').value.trim(); saveState(); renderCustomer(); toast('Profile saved','ok'); });
+    document.getElementById('save-profile-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner); v.name=document.getElementById('own-name').value.trim()||v.name; v.categoryKey=document.getElementById('own-category').value; v.phone=document.getElementById('own-phone').value.trim(); v.upiId=document.getElementById('own-upi').value.trim()||v.upiId; v.gst=parseFloat(document.getElementById('own-gst').value)||0; v.regNo=document.getElementById('own-reg').value.trim(); v.hours=document.getElementById('own-hours').value.trim(); v.reviewUrl=document.getElementById('own-review').value.trim(); v.promoCode=document.getElementById('own-promo-code').value.trim().toUpperCase(); v.promoPct=parseFloat(document.getElementById('own-promo-pct').value)||0; v.address=document.getElementById('own-address').value.trim(); v.about=(document.getElementById('own-about')?.value||'').trim(); saveState(); renderCustomer(); toast('Profile saved','ok'); });
     document.getElementById('apply-cat-preset-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner), k=document.getElementById('own-category').value; v.categoryKey=k; state.menu=state.menu.filter(m=>m.venueId!==v.id).concat(CATEGORIES[k].items.map((it,i)=>({id:'m'+Date.now()+i,venueId:v.id,name:it.name,cat:it.cat,price:it.price,mrp:it.mrp||0,isVeg:it.isVeg,available:true}))); saveState(); renderOwner(); renderCustomer(); toast('Loaded','ok'); });
     document.getElementById('own-add-item-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner), n=document.getElementById('own-item-name').value.trim(), pr=parseFloat(document.getElementById('own-item-price').value); if(!n||isNaN(pr)) return; const fileEl = document.getElementById('own-item-file');
       const urlImg = (document.getElementById('own-item-img').value || '').trim();
@@ -1084,12 +1207,12 @@ notify pgrst, 'reload schema';</pre>
     document.getElementById('own-save-slots-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner), c=Math.max(1,parseInt(document.getElementById('own-slot-count').value,10)||10), pr=document.getElementById('own-slot-prefix').value.trim(); v.slotCount=c; v.slotPrefix=pr; v.slots=Array.from({length:c},(_,i)=>`${pr}${i+1}`); saveState(); renderOwner(); toast('Slots saved','ok'); });
     document.getElementById('owner-backup-btn').addEventListener('click', ()=>{ const v=getVenue(sessionVenue.owner); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({venue:v,menu:state.menu.filter(m=>m.venueId===v.id)},null,2)],{type:'application/json'})); a.download=`${v.code}-backup.json`; a.click(); });
 
-    document.getElementById('unlock-exec-btn').addEventListener('click', ()=>{ if(['5555','9999'].includes(document.getElementById('exec-pin-input').value.trim())){execName=document.getElementById('exec-name-input').value.trim()||'Executive';document.getElementById('exec-lock').classList.add('hidden');document.getElementById('exec-content').classList.remove('hidden');renderExecutive();}else toast('Invalid PIN','err'); });
+    document.getElementById('unlock-exec-btn').addEventListener('click', ()=>{ if([state.globalCreds.execPin,state.globalCreds.adminPin,'5555','9999'].includes(document.getElementById('exec-pin-input').value.trim())){execName=document.getElementById('exec-name-input').value.trim()||'Executive';document.getElementById('exec-lock').classList.add('hidden');document.getElementById('exec-content').classList.remove('hidden');renderExecutive();}else toast('Invalid PIN','err'); });
     document.getElementById('lock-exec-btn').addEventListener('click', ()=>{ document.getElementById('exec-lock').classList.remove('hidden');document.getElementById('exec-content').classList.add('hidden'); });
     document.getElementById('ex-onboard-btn').addEventListener('click', ()=>{ const n=document.getElementById('ex-name').value.trim(), ph=document.getElementById('ex-phone').value.trim(), ck=document.getElementById('ex-cat').value; if(!n||!ph) return toast('Name & Phone required','err'); const idx=state.venues.length+1, id='v'+Date.now(), code='HYQ-'+String(idx).padStart(3,'0'), sc=Math.max(1,parseInt(document.getElementById('ex-slots').value,10)||10), pr=document.getElementById('ex-prefix').value.trim(), days=Math.max(1,parseInt(document.getElementById('ex-days').value,10)||30); const nv={id,code,name:n,categoryKey:ck,phone:ph,upiId:document.getElementById('ex-upi').value.trim()||'shop@upi',gst:5,address:document.getElementById('ex-address').value.trim(),plan:document.getElementById('ex-plan').value,validUntil:new Date(Date.now()+days*86400000).toISOString().slice(0,10),openStatus:'OPEN',active:true,onboardedBy:execName,ownerId:'OWN'+String(idx).padStart(2,'0'),ownerPin:String(Math.floor(1000+Math.random()*9000)),managerId:'MGR'+String(idx).padStart(2,'0'),managerPin:'3333',cashierPin:'1111',kdsPin:'2222',slotCount:sc,slotPrefix:pr,slots:Array.from({length:sc},(_,i)=>`${pr}${i+1}`)}; state.venues.push(nv); CATEGORIES[ck].items.forEach((it,i)=>state.menu.push({id:'m'+Date.now()+i,venueId:id,name:it.name,cat:it.cat,price:it.price,mrp:it.mrp||0,isVeg:it.isVeg,available:true})); state.activeVenueId=id; logAudit('Exec:'+execName,'ONBOARDED',code); saveState(); populateShopSelectors(); renderExecutive(); showExecQrKit(id); toast('Onboarded '+code,'ok'); });
     document.getElementById('exec-shops-table').addEventListener('click', e=>{ const b=e.target.closest('[data-exec-qr]'); if(b) showExecQrKit(b.dataset.execQr); });
 
-    document.getElementById('unlock-admin-btn').addEventListener('click', ()=>{ if(document.getElementById('admin-pin-input').value.trim()==='9999'){document.getElementById('admin-lock').classList.add('hidden');document.getElementById('admin-content').classList.remove('hidden');renderAdmin();}else toast('Invalid PIN','err'); });
+    document.getElementById('unlock-admin-btn').addEventListener('click', ()=>{ if([state.globalCreds.adminPin,'9999'].includes(document.getElementById('admin-pin-input').value.trim())){document.getElementById('admin-lock').classList.add('hidden');document.getElementById('admin-content').classList.remove('hidden');renderAdmin();}else toast('Invalid PIN','err'); });
     document.getElementById('lock-admin-btn').addEventListener('click', ()=>{ document.getElementById('admin-lock').classList.remove('hidden');document.getElementById('admin-content').classList.add('hidden'); });
     document.getElementById('admin-tabs').addEventListener('click', e=>{ const b=e.target.closest('[data-atab]'); if(!b) return; document.querySelectorAll('#admin-tabs .tab-btn').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.querySelectorAll('#admin-content .sub-panel').forEach(x=>x.classList.remove('active')); document.getElementById('atab-'+b.dataset.atab).classList.add('active'); });
     document.getElementById('admin-venues-table').addEventListener('change', e=>{ const s=e.target.closest('[data-adm-plan]'); if(!s) return; getVenue(s.dataset.admPlan).plan=s.value; saveState(); renderAdmin(); });
@@ -1125,9 +1248,165 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=29';
+      window.location.href = window.location.pathname + '?v=31';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
+
+    
+    function applyPlatformFooter() {
+      const pa = state.platformAbout || DEFAULT_STATE.platformAbout;
+      const fn = document.getElementById('ft-plat-name');
+      const fp = document.getElementById('ft-plat-phone');
+      if (fn) fn.textContent = pa.poweredBy || pa.name || 'Lokanadh Digital Services';
+      if (fp && pa.phone) { fp.textContent = pa.phone; fp.href = 'tel:' + pa.phone; }
+    }
+    function openShopAboutModal() {
+      const v = getVenue(); const meta = getCatMeta(v);
+      document.getElementById('sa-title').textContent = '🏪 ' + v.name;
+      document.getElementById('sa-body').innerHTML = `
+        <p style="margin-bottom:8px;"><strong>${escHtml(meta.label)}</strong> • ${escHtml(v.code)}</p>
+        <p style="margin-bottom:10px;white-space:pre-line;">${escHtml(v.about || 'Welcome to ' + v.name + '! Fresh quality & fast service.')}</p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
+          <div><strong>Hours:</strong> ${escHtml(v.hours || 'Open Daily')}</div>
+          <div><strong>Phone:</strong> <a href="tel:${escHtml(v.phone || '')}">${escHtml(v.phone || '-')}</a></div>
+          <div><strong>Address:</strong> ${escHtml(v.address || '-')}</div>
+          <div><strong>GST / Reg:</strong> ${escHtml(v.gst || 0)}% ${v.regNo ? '• ' + escHtml(v.regNo) : ''}</div>
+          ${v.reviewUrl ? `<div style="margin-top:6px;"><a href="${escHtml(v.reviewUrl)}" target="_blank" class="btn btn-blue btn-sm">⭐ Google Review</a></div>` : ''}
+        </div>`;
+      document.getElementById('shop-about-modal').classList.remove('hidden');
+    }
+    function openPlatformAboutModal() {
+      const pa = state.platformAbout || DEFAULT_STATE.platformAbout;
+      document.getElementById('pa-title').textContent = 'ℹ️ ' + (pa.name || 'HYNORQ UNIVERSAL');
+      document.getElementById('pa-body').innerHTML = `
+        <p style="font-weight:700;color:#0f172a;margin-bottom:4px;">${escHtml(pa.tagline || '')}</p>
+        <p style="margin-bottom:10px;white-space:pre-line;">${escHtml(pa.desc || '')}</p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
+          <div><strong>Version:</strong> ${escHtml(pa.version || 'V30')}</div>
+          <div><strong>Powered by:</strong> ${escHtml(pa.poweredBy || 'Lokanadh Digital Services')}</div>
+          <div><strong>Support Phone:</strong> <a href="tel:${escHtml(pa.phone || '')}">${escHtml(pa.phone || '-')}</a></div>
+          <div><strong>Email:</strong> ${escHtml(pa.email || '-')}</div>
+          ${pa.website ? `<div><strong>Website:</strong> <a href="${escHtml(pa.website)}" target="_blank">${escHtml(pa.website)}</a></div>` : ''}
+        </div>`;
+      document.getElementById('platform-about-modal').classList.remove('hidden');
+    }
+    document.getElementById('open-shop-about-btn')?.addEventListener('click', openShopAboutModal);
+    document.getElementById('close-shop-about-modal')?.addEventListener('click', () => document.getElementById('shop-about-modal').classList.add('hidden'));
+    document.getElementById('open-platform-about-btn')?.addEventListener('click', openPlatformAboutModal);
+    document.getElementById('close-platform-about-modal')?.addEventListener('click', () => document.getElementById('platform-about-modal').classList.add('hidden'));
+    document.getElementById('save-platform-about-btn')?.addEventListener('click', () => {
+      state.platformAbout = {
+        name: document.getElementById('adm-plat-name').value.trim() || 'HYNORQ UNIVERSAL',
+        poweredBy: (state.platformAbout && state.platformAbout.poweredBy) || 'Lokanadh Digital Services',
+        tagline: document.getElementById('adm-plat-tagline').value.trim(),
+        phone: document.getElementById('adm-plat-phone').value.trim(),
+        email: document.getElementById('adm-plat-email').value.trim(),
+        website: document.getElementById('adm-plat-web').value.trim(),
+        version: document.getElementById('adm-plat-ver').value.trim() || 'V30',
+        desc: document.getElementById('adm-plat-desc').value.trim()
+      };
+      logAudit('SuperAdmin', 'PLATFORM_ABOUT_UPDATED', state.platformAbout.name);
+      saveState();
+      applyPlatformFooter();
+      toast('Platform About saved!', 'ok');
+    });
+    document.getElementById('preview-platform-about-btn')?.addEventListener('click', openPlatformAboutModal);
+    applyPlatformFooter();
+
+    
+    let fpRole = 'owner';
+    function populateCsCredShopSel() {
+      const sel = document.getElementById('cs-cred-shop-sel');
+      if (!sel) return;
+      sel.innerHTML = state.venues.map(v => `<option value="${v.id}">${escHtml(v.code)} • ${escHtml(v.name)}</option>`).join('');
+      sel.value = state.activeVenueId;
+      loadCsShopCreds();
+    }
+    function loadCsShopCreds() {
+      const sel = document.getElementById('cs-cred-shop-sel');
+      if (!sel) return;
+      const v = getVenue(sel.value);
+      document.getElementById('cs-oid').value = v.ownerId || 'OWN01';
+      document.getElementById('cs-opin').value = v.ownerPin || '1234';
+      document.getElementById('cs-mid').value = v.managerId || 'MGR01';
+      document.getElementById('cs-mpin').value = v.managerPin || '3333';
+      document.getElementById('cs-cpin').value = v.cashierPin || '1111';
+      document.getElementById('cs-kpin').value = v.kdsPin || '2222';
+      document.getElementById('cs-exec-pin').value = state.globalCreds.execPin || '5555';
+      document.getElementById('cs-admin-pin').value = state.globalCreds.adminPin || '9999';
+    }
+    document.getElementById('cs-load-creds-btn')?.addEventListener('click', loadCsShopCreds);
+    document.getElementById('cs-cred-shop-sel')?.addEventListener('change', loadCsShopCreds);
+    document.getElementById('cs-save-shop-creds-btn')?.addEventListener('click', () => {
+      const v = getVenue(document.getElementById('cs-cred-shop-sel').value);
+      v.ownerId = document.getElementById('cs-oid').value.trim() || 'OWN01';
+      v.ownerPin = document.getElementById('cs-opin').value.trim() || '1234';
+      v.managerId = document.getElementById('cs-mid').value.trim() || 'MGR01';
+      v.managerPin = document.getElementById('cs-mpin').value.trim() || '3333';
+      v.cashierPin = document.getElementById('cs-cpin').value.trim() || '1111';
+      v.kdsPin = document.getElementById('cs-kpin').value.trim() || '2222';
+      logAudit('SuperAdmin', 'SHOP_CREDS_UPDATED', v.code);
+      saveState(); toast('Shop credentials saved!', 'ok');
+    });
+    document.getElementById('cs-reset-shop-defaults-btn')?.addEventListener('click', () => {
+      const v = getVenue(document.getElementById('cs-cred-shop-sel').value);
+      v.ownerId = 'OWN01'; v.ownerPin = '1234'; v.managerId = 'MGR01'; v.managerPin = '3333'; v.cashierPin = '1111'; v.kdsPin = '2222';
+      logAudit('SuperAdmin', 'SHOP_CREDS_RESET', v.code);
+      saveState(); loadCsShopCreds(); toast('Shop PINs reset to default!', 'ok');
+    });
+    document.getElementById('cs-save-global-pins-btn')?.addEventListener('click', () => {
+      state.globalCreds.execPin = document.getElementById('cs-exec-pin').value.trim() || '5555';
+      state.globalCreds.adminPin = document.getElementById('cs-admin-pin').value.trim() || '9999';
+      logAudit('SuperAdmin', 'GLOBAL_PINS_UPDATED', 'Exec/Admin');
+      saveState(); toast('Global PINs saved!', 'ok');
+    });
+    document.getElementById('cs-reset-global-pins-btn')?.addEventListener('click', () => {
+      state.globalCreds = { execPin: '5555', adminPin: '9999' };
+      logAudit('SuperAdmin', 'GLOBAL_PINS_RESET', '5555/9999');
+      saveState(); loadCsShopCreds(); toast('Global PINs reset to 5555 / 9999!', 'ok');
+    });
+
+    function openForgotModal(role) {
+      fpRole = role || 'owner';
+      const v = getVenue();
+      document.getElementById('fp-title').textContent = '🔑 Forgot PIN — ' + fpRole.toUpperCase();
+      document.getElementById('fp-body').innerHTML = `
+        <p><strong>Shop:</strong> ${escHtml(v.code)} • ${escHtml(v.name)}</p>
+        <p>రీసెట్ చేయడానికి <strong>Super Admin PIN</strong> (లేదా షాప్ <strong>Owner PIN</strong>) ఎంటర్ చేసి కొత్త PIN సెట్ చేయండి, లేదా Default PIN కు రీసెట్ చేయండి.</p>`;
+      document.getElementById('fp-verify-pin').value = '';
+      document.getElementById('fp-new-pin').value = '';
+      document.getElementById('forgot-modal').classList.remove('hidden');
+    }
+    document.querySelectorAll('[data-forgot-role]').forEach(btn => {
+      btn.addEventListener('click', () => openForgotModal(btn.dataset.forgotRole));
+    });
+    document.getElementById('close-forgot-modal')?.addEventListener('click', () => document.getElementById('forgot-modal').classList.add('hidden'));
+    function applyForgotPin(useDefault) {
+      const ver = (document.getElementById('fp-verify-pin').value || '').trim();
+      const v = getVenue();
+      const adminOk = [state.globalCreds.adminPin, '9999'].includes(ver);
+      const ownerOk = ver && ver === v.ownerPin;
+      if (!adminOk && !ownerOk) return toast('Verify Super Admin or Owner PIN first!', 'err');
+      const defMap = { owner: '1234', manager: '3333', cashier: '1111', kds: '2222', executive: '5555', admin: '9999' };
+      const newPin = useDefault ? defMap[fpRole] : (document.getElementById('fp-new-pin').value || '').trim();
+      if (!newPin) return toast('Enter a new PIN!', 'err');
+      if (fpRole === 'owner') v.ownerPin = newPin;
+      else if (fpRole === 'manager') v.managerPin = newPin;
+      else if (fpRole === 'cashier') v.cashierPin = newPin;
+      else if (fpRole === 'kds') v.kdsPin = newPin;
+      else if (fpRole === 'executive') state.globalCreds.execPin = newPin;
+      else if (fpRole === 'admin') state.globalCreds.adminPin = newPin;
+      logAudit('Recovery', 'PIN_RESET', `${fpRole}:${v.code}`);
+      saveState(); loadCsShopCreds();
+      document.getElementById('forgot-modal').classList.add('hidden');
+      toast(`${fpRole.toUpperCase()} PIN updated to ${newPin}!`, 'ok');
+    }
+    document.getElementById('fp-apply-btn')?.addEventListener('click', () => applyForgotPin(false));
+    document.getElementById('fp-default-btn')?.addEventListener('click', () => applyForgotPin(true));
+
+    // Hook into renderAdmin so creds tab stays synced
+    const _origRenderAdmin = renderAdmin;
+    renderAdmin = function() { _origRenderAdmin(); populateCsCredShopSel(); };
 
     populateShopSelectors(); renderCustomer(); initSupabase();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
