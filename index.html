@@ -611,7 +611,14 @@ notify pgrst, 'reload schema';</pre>
     };
 
     const DEFAULT_SB = { url: 'https://oppjmphaukydwumwnhug.supabase.co', key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB' };
-    let state = JSON.parse(localStorage.getItem('hynorq_univ_state') || 'null') || DEFAULT_STATE;
+    let state = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem('hynorq_univ_state') || 'null');
+      if (raw && Array.isArray(raw.venues) && raw.venues.length > 0 && Array.isArray(raw.menu)) {
+        state = raw;
+      }
+    } catch (e) {}
+    if (!state) state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     ['auditLogs','attendance','retryQueue'].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
     state.venues.forEach((v, i) => {
       if (!v.code) v.code = 'HYQ-' + String(i+1).padStart(3,'0');
@@ -644,7 +651,12 @@ notify pgrst, 'reload schema';</pre>
       rp.classList.toggle('hidden', state.retryQueue.length === 0);
     }
     function saveState() { localStorage.setItem('hynorq_univ_state', JSON.stringify(state)); // cloud pill updated by actual sync response if (window._bc) window._bc.postMessage({ type:'SYNC' }); }
-    function getVenue(id) { return state.venues.find(v => v.id === (id || state.activeVenueId)) || state.venues[0]; }
+    function getVenue(id) {
+      if (!Array.isArray(state.venues) || state.venues.length === 0) {
+        state.venues = JSON.parse(JSON.stringify(DEFAULT_STATE.venues));
+      }
+      return state.venues.find(v => v.id === (id || state.activeVenueId)) || state.venues[0];
+    }
     
     function compressImageFile(file, cb) {
       if (!file) return cb('');
@@ -757,13 +769,16 @@ notify pgrst, 'reload schema';</pre>
           if (beepOnNew && mapped.length > prevLen && soundOn) { try { const c = new (window.AudioContext||window.webkitAudioContext)(); const o = c.createOscillator(); o.frequency.value=880; o.connect(c.destination); o.start(); o.stop(c.currentTime+0.2); } catch(e){} }
           renderKDS(); renderCashier();
         }).catch((err) => {
-          setCloudPill(false, 'Sync Err');
+          setCloudPill(false, 'Offline');
+          const st = document.getElementById('sb-status');
+          if (st) st.textContent = 'Offline fallback: ' + shortErrMsg(err);
           console.warn('Hynorq cloud fetch failed:', err);
         });
     }
 
     function populateShopSelectors() {
-      const opts = state.venues.map(v => `<option value="${v.id}">${v.code} • ${v.name}</option>`).join('');
+      const v0 = getVenue();
+      const opts = state.venues.map(v => `<option value="${v.id}">${escHtml(v.code)} • ${escHtml(v.name)}</option>`).join('');
       ['shop-quick-select','kds-shop-sel','cashier-shop-sel','manager-shop-sel','owner-shop-sel'].forEach(id => { const el = document.getElementById(id); if (el) { el.innerHTML = opts; el.value = state.activeVenueId; } });
     }
     function switchPanel(name) {
@@ -1107,7 +1122,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=27';
+      window.location.href = window.location.pathname + '?v=28';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
