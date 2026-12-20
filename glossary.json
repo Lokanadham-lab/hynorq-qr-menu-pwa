@@ -1,0 +1,67 @@
+[
+  {
+    "term": "RERA",
+    "category": "Legal",
+    "desc": "Real Estate (Regulation and Development) Act registration for transparent project delivery and buyer protection."
+  },
+  {
+    "term": "LP / DTCP / HMDA / VMRDA",
+    "category": "Approvals",
+    "desc": "Official layout permit and urban development authority approvals ensuring valid roads, open spaces, and zoning."
+  },
+  {
+    "term": "EC (Encumbrance Certificate)",
+    "category": "Legal",
+    "desc": "Certificate showing all registered transactions, mortgages, or claims on a property over a period (13-30 years)."
+  },
+  {
+    "term": "Link Documents",
+    "category": "Legal",
+    "desc": "Chain of past sale deeds proving clear, continuous ownership title."
+  },
+  {
+    "term": "Mortgage / EWS / OSR",
+    "category": "Approvals",
+    "desc": "Plots/units locked by authorities until infrastructure is completed, or reserved for open spaces / EWS."
+  },
+  {
+    "term": "1B / Adangal / Pahani / 7/12",
+    "category": "Revenue",
+    "desc": "State revenue land records confirming survey number, landowner, extent, and cultivation/title status."
+  },
+  {
+    "term": "Carpet Area",
+    "category": "Units",
+    "desc": "Net usable floor area inside an apartment (mandatory under RERA for pricing disclosure)."
+  },
+  {
+    "term": "UDS",
+    "category": "Units",
+    "desc": "Undivided Share of Land allotted to an apartment owner."
+  },
+  {
+    "term": "PLC",
+    "category": "Pricing",
+    "desc": "Preferential Location Charges for East-facing, Corner, Park-view, or High-Floor units."
+  },
+  {
+    "term": "TDS Sec 194-IA",
+    "category": "Tax",
+    "desc": "1% TDS deducted by buyer on immovable property transactions of ₹50 lakh and above."
+  },
+  {
+    "term": "TDS Sec 194H",
+    "category": "Tax",
+    "desc": "TDS applicable on channel partner/brokerage commission payouts as per Income Tax rules."
+  },
+  {
+    "term": "APF",
+    "category": "Finance",
+    "desc": "Approved Project Financial number issued by banks after legal verification for home loans."
+  },
+  {
+    "term": "PoA & FEMA / NRE-NRO",
+    "category": "NRI",
+    "desc": "Power of Attorney and RBI/FEMA banking compliance rules for NRI buyers."
+  }
+]

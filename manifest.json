@@ -1,23 +1,19 @@
 {
-  "name": "Hynorq Universal — Multi-Category QR POS & OS",
-  "short_name": "Hynorq",
-  "description": "5-Panel Universal QR Menu, Booking, Service Queue, Retail POS, KDS & Billing PWA.",
+  "name": "BhuVetra — India's Verified Real Estate Operating System",
+  "short_name": "BhuVetra",
+  "description": "Pan-India multilingual real estate PWA for lead generation, verified inventory, legal vault, LMS training academy, sales, and closing.",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F2A44",
+  "lang": "en-IN",
+  "dir": "ltr",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "./public/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]

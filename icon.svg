@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#0F2A44"/>
+  <!-- Shield -->
+  <path d="M256 76 L396 132 V248 C396 338 334 406 256 436 C178 406 116 338 116 248 V132 Z"
+        fill="none" stroke="#0E9F6E" stroke-width="24" stroke-linejoin="round"/>
+  <!-- Inner Plot Grid -->
+  <path d="M168 310 L256 262 L344 310 M198 358 L256 322 L314 358 M256 262 V388"
+        fill="none" stroke="#0E9F6E" stroke-width="12" stroke-linecap="round"/>
+  <!-- Location Pin -->
+  <path d="M256 122 C226 122 204 144 204 172 C204 208 256 250 256 250 C256 250 308 208 308 172 C308 144 286 122 256 122 Z"
+        fill="#0E9F6E"/>
+  <circle cx="256" cy="172" r="20" fill="#0F2A44"/>
+  <!-- Gold Verification Checkmark -->
+  <path d="M188 268 L244 316 L372 192"
+        fill="none" stroke="#D4AF37" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
