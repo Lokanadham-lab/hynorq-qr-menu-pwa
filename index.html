@@ -458,6 +458,66 @@
     let soundOn = true;
     let sbClient = null;
     let sbChannel = null;
+    const DEFAULT_SB = {
+      url: 'https://appjmphaukydwumwnhug.supabase.co',
+      key: 'sb_publishable_33kyKIEcAdYQXOuKNg4Xqg_ERHs-adB'
+    };
+    function getSbCfg() {
+      const saved = JSON.parse(localStorage.getItem('hynorq_univ_sb') || 'null');
+      return (saved && saved.url && saved.key) ? saved : DEFAULT_SB;
+    }
+    function initSupabase() {
+      const cfg = getSbCfg();
+      if (!cfg.url || !cfg.key || !window.supabase) return;
+      try {
+        sbClient = window.supabase.createClient(cfg.url, cfg.key);
+        const urlEl = document.getElementById('sb-url');
+        const keyEl = document.getElementById('sb-key');
+        if (urlEl) urlEl.value = cfg.url;
+        if (keyEl) keyEl.value = cfg.key;
+        const stEl = document.getElementById('sb-status');
+        if (stEl) stEl.textContent = 'Connected (Cloud): ' + cfg.url;
+        if (sbChannel) sbClient.removeChannel(sbChannel);
+        sbChannel = sbClient.channel('hynorq-orders-rt')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { pullOrdersFromCloud(true); })
+          .subscribe();
+        pullOrdersFromCloud(false);
+      } catch (err) {
+        console.warn('Supabase init error:', err);
+      }
+    }
+    function pullOrdersFromCloud(beepOnNew) {
+      if (!sbClient) return;
+      const v = getVenue();
+      sbClient.from('orders').select('*').eq('venue_id', v.id).order('created_at', { ascending: false }).limit(50)
+        .then(({ data, error }) => {
+          if (error || !data) return;
+          const prevLen = state.orders.filter(o => o.venueId === v.id).length;
+          const mapped = data.map(r => ({
+            id: r.id,
+            venueId: r.venue_id,
+            mode: r.mode || 'Dine-In',
+            slot: r.slot || 'Table 1',
+            customerName: r.customer_name || '',
+            phone: r.phone || '',
+            note: r.note || '',
+            items: r.items || [],
+            subtotal: Number(r.subtotal || 0),
+            discount: Number(r.discount || 0),
+            gst: Number(r.gst || 0),
+            total: Number(r.total || 0),
+            cashPaid: Number(r.cash_paid || 0),
+            upiPaid: Number(r.upi_paid || 0),
+            status: r.status || 'Pending',
+            createdAt: r.created_at,
+            time: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          }));
+          state.orders = mapped.concat(state.orders.filter(o => o.venueId !== v.id));
+          localStorage.setItem('hynorq_univ_state', JSON.stringify(state));
+          if (beepOnNew && mapped.length > prevLen) beep();
+          renderKDS(); renderCashier();
+        }).catch(() => {});
+    }
 
     const params = new URLSearchParams(window.location.search);
     function toast(msg) {
@@ -594,7 +654,7 @@
       lastOrderId = order.id;
       state.orders.unshift(order); saveState(); beep();
       if (sbClient) {
-        sbClient.from('orders').insert([{ id: order.id, venue_id: order.venueId, table_no: order.slot, order_type: order.mode, items: order.items, subtotal: order.subtotal, discount: order.discount, gst: order.gst, total: order.total, status: order.status, note: order.note, customer_phone: order.phone }]).catch(() => {});
+        sbClient.from('orders').insert([{ id: order.id, venue_id: order.venueId, mode: order.mode, slot: order.slot, customer_name: order.customerName || '', phone: order.phone || '', note: order.note || '', items: order.items, subtotal: order.subtotal, discount: order.discount, gst: order.gst, total: order.total, status: order.status, cash_paid: 0, upi_paid: 0 }]).catch(() => {});
       }
       cart = {}; document.getElementById('order-note').value = ''; renderCustomer();
       const banner = document.getElementById('cust-order-banner');
@@ -774,7 +834,7 @@
     document.getElementById('kds-grid').addEventListener('click', (e) => {
       const st = e.target.closest('[data-ord-status]'); const kot = e.target.closest('[data-kot]');
       if (kot) printKOT(kot.dataset.kot);
-      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); renderKDS(); renderCashier(); } }
+      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).catch(() => {}); renderKDS(); renderCashier(); } }
     });
 
     document.getElementById('unlock-cashier-btn').addEventListener('click', () => {
@@ -787,12 +847,12 @@
     document.getElementById('print-report-btn').addEventListener('click', () => window.print());
     document.getElementById('cashier-list').addEventListener('click', (e) => {
       const st = e.target.closest('[data-ord-status]'); const setB = e.target.closest('[data-settle]');
-      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); renderKDS(); renderCashier(); } }
+      if (st) { const [id, status] = st.dataset.ordStatus.split(':'); const o = state.orders.find(x => x.id === id); if (o) { o.status = status; saveState(); if (sbClient) sbClient.from('orders').update({ status }).eq('id', id).catch(() => {}); renderKDS(); renderCashier(); } }
       if (setB) {
         const id = setB.dataset.settle; const o = state.orders.find(x => x.id === id); if (!o) return;
         o.cashPaid = parseFloat(document.getElementById('cash-' + id).value) || 0;
         o.upiPaid = parseFloat(document.getElementById('upi-' + id).value) || 0;
-        o.status = 'Paid'; saveState(); renderKDS(); renderCashier();
+        o.status = 'Paid'; saveState(); if (sbClient) sbClient.from('orders').update({ status: 'Paid', cash_paid: o.cashPaid, upi_paid: o.upiPaid }).eq('id', id).catch(() => {}); renderKDS(); renderCashier();
         const v = getVenue();
         if (autoCfg.autoReview && v.reviewUrl) setTimeout(() => window.open(v.reviewUrl, '_blank'), 700);
       }
@@ -911,6 +971,7 @@
       const g = document.getElementById('catalog-grid');
       if (g) g.innerHTML = '<div class="card"><strong>Reloading menu...</strong> Please clear site data if this persists.</div>';
     }
+    initSupabase();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
     function fireWebhook(eventName, payload) {
@@ -955,25 +1016,7 @@
         state.orders = state.orders.filter(o => o.status !== 'Paid' || !o.createdAt || new Date(o.createdAt).getTime() >= cutoff);
         if (state.orders.length !== before) saveState();
       }
-      if (sbClient) {
-        const v = getVenue();
-        sbClient.from('orders').select('*').eq('venue_id', v.id).order('created_at', { ascending: false }).limit(50)
-          .then(({ data }) => {
-            if (!data) return;
-            const prevLen = state.orders.filter(o => o.venueId === v.id).length;
-            const mapped = data.map(r => ({
-              id: r.id, venueId: r.venue_id, mode: r.order_type || 'Dine-In', slot: r.table_no,
-              items: r.items || [], subtotal: Number(r.subtotal), discount: Number(r.discount || 0),
-              gst: Number(r.gst), total: Number(r.total), status: r.status, note: r.note || '',
-              phone: r.customer_phone || '', cashPaid: Number(r.cash_paid || 0), upiPaid: Number(r.upi_paid || 0),
-              createdAt: r.created_at, time: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            }));
-            state.orders = mapped.concat(state.orders.filter(o => o.venueId !== v.id));
-            localStorage.setItem('hynorq_univ_state', JSON.stringify(state));
-            if (mapped.length > prevLen) beep();
-            renderKDS(); renderCashier();
-          }).catch(() => {});
-      }
+      if (sbClient) pullOrdersFromCloud(true);
     }, (autoCfg.pollSec || 15) * 1000);
 
   </script>
