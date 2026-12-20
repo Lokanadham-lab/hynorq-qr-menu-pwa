@@ -650,7 +650,10 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('retry-cnt').textContent = state.retryQueue.length;
       rp.classList.toggle('hidden', state.retryQueue.length === 0);
     }
-    function saveState() { localStorage.setItem('hynorq_univ_state', JSON.stringify(state)); // cloud pill updated by actual sync response if (window._bc) window._bc.postMessage({ type:'SYNC' }); }
+    function saveState() {
+      localStorage.setItem('hynorq_univ_state', JSON.stringify(state));
+      if (window._bc) window._bc.postMessage({ type:'SYNC' });
+    }
     function getVenue(id) {
       if (!Array.isArray(state.venues) || state.venues.length === 0) {
         state.venues = JSON.parse(JSON.stringify(DEFAULT_STATE.venues));
@@ -1122,7 +1125,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=28';
+      window.location.href = window.location.pathname + '?v=29';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hynorq-pwa-v28';
+const CACHE_NAME = 'hynorq-pwa-v29';
 const ASSETS = ['./','./index.html','./sticker-generator.html','./manifest.json','./icon-192.png','./icon-512.png','./favicon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS).catch(()=>{})).then(()=>self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
