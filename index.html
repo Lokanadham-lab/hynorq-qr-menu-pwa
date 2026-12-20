@@ -643,7 +643,7 @@ notify pgrst, 'reload schema';</pre>
       document.getElementById('retry-cnt').textContent = state.retryQueue.length;
       rp.classList.toggle('hidden', state.retryQueue.length === 0);
     }
-    function saveState() { localStorage.setItem('hynorq_univ_state', JSON.stringify(state)); setCloudPill(!!sbClient, sbClient?'Cloud ON':'Offline'); if (window._bc) window._bc.postMessage({ type:'SYNC' }); }
+    function saveState() { localStorage.setItem('hynorq_univ_state', JSON.stringify(state)); // cloud pill updated by actual sync response if (window._bc) window._bc.postMessage({ type:'SYNC' }); }
     function getVenue(id) { return state.venues.find(v => v.id === (id || state.activeVenueId)) || state.venues[0]; }
     
     function compressImageFile(file, cb) {
@@ -687,7 +687,14 @@ notify pgrst, 'reload schema';</pre>
     }
 
     function getCatMeta(v) { return CATEGORIES[v.categoryKey] || CATEGORIES.restaurant; }
-    function getSbCfg() { const s = JSON.parse(localStorage.getItem('hynorq_univ_sb')||'null'); return (s && s.url && s.key) ? s : DEFAULT_SB; }
+    function getSbCfg() {
+      const s = JSON.parse(localStorage.getItem('hynorq_univ_sb')||'null');
+      if (s && s.url && s.url.includes('appjmphaukydwumwnhug')) {
+        localStorage.removeItem('hynorq_univ_sb');
+        return DEFAULT_SB;
+      }
+      return (s && s.url && s.key) ? s : DEFAULT_SB;
+    }
     function closeLoginM() { document.getElementById('login-modal').classList.add('hidden'); }
 
     function queueCloudOp(op) {
@@ -716,7 +723,7 @@ notify pgrst, 'reload schema';</pre>
         sbClient = window.supabase.createClient(cfg.url, cfg.key);
         const u = document.getElementById('sb-url'), k = document.getElementById('sb-key');
         if (u) u.value = cfg.url; if (k) k.value = cfg.key;
-        setCloudPill(true, 'Cloud ON');
+        setCloudPill(false, 'Connecting...');
         if (sbChannel) sbClient.removeChannel(sbChannel);
         sbChannel = sbClient.channel('hynorq-v19-rt').on('postgres_changes', { event:'*', schema:'public', table:'orders' }, () => pullOrdersFromCloud(true)).subscribe();
         flushRetryQueue(); pullOrdersFromCloud(false);
@@ -745,6 +752,7 @@ notify pgrst, 'reload schema';</pre>
           const localMap = new Map(state.orders.filter(o => o.venueId === v.id).map(o => [String(o.id), o]));
           const merged = mapped.map(r => { const loc = localMap.get(String(r.id)); if (loc && ['Paid','Credit','Cancelled'].includes(loc.status) && !['Paid','Credit','Cancelled'].includes(r.status)) return Object.assign({}, r, { status: loc.status, cashPaid: loc.cashPaid, upiPaid: loc.upiPaid, utrRef: loc.utrRef }); return r; });
           state.orders = merged.concat(state.orders.filter(o => o.venueId !== v.id));
+          setCloudPill(true, 'Cloud ON');
           saveState();
           if (beepOnNew && mapped.length > prevLen && soundOn) { try { const c = new (window.AudioContext||window.webkitAudioContext)(); const o = c.createOscillator(); o.frequency.value=880; o.connect(c.destination); o.start(); o.stop(c.currentTime+0.2); } catch(e){} }
           renderKDS(); renderCashier();
@@ -1099,7 +1107,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=26';
+      window.location.href = window.location.pathname + '?v=27';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
