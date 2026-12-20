@@ -610,10 +610,10 @@
     function printKOT(id) {
       const o = state.orders.find(x => x.id === id); if (!o) return;
       const w = window.open('', '', 'width=320,height=420');
-      w.document.write(`<pre>*** HYNORQ TICKET ***
-${o.id} | ${o.slot} | ${o.mode}
-${o.items.map(i => `${i.qty} x ${i.name}`).join('\\n')}
-${o.note ? 'NOTE: ' + o.note : ''}</pre>`);
+      const NL = String.fromCharCode(10);
+      const lines = ['*** HYNORQ TICKET ***', o.id + ' | ' + o.slot + ' | ' + o.mode].concat(o.items.map(i => i.qty + ' x ' + i.name));
+      if (o.note) lines.push('NOTE: ' + o.note);
+      w.document.write('<pre>' + lines.join(NL) + '</pre>');
       w.document.close(); w.print();
     }
 
@@ -653,11 +653,8 @@ ${o.note ? 'NOTE: ' + o.note : ''}</pre>`);
       const list = all.filter(o => f === 'Active' ? (o.status !== 'Paid' && o.status !== 'Cancelled') : (f === 'All' ? true : o.status === f));
       document.getElementById('cashier-list').innerHTML = list.length ? list.map(o => {
         const upiUrl = `upi://pay?pa=${encodeURIComponent(v.upiId)}&pn=${encodeURIComponent(v.name)}&am=${o.total}&cu=INR`;
-        const wa = encodeURIComponent(`Hynorq Bill
-${v.name}
-${o.id} (${o.slot})
-Total: ₹${o.total}${v.reviewUrl ? '
-Review: ' + v.reviewUrl : ''}`);
+        const NL = String.fromCharCode(10);
+        const wa = encodeURIComponent('Hynorq Bill' + NL + v.name + NL + o.id + ' (' + o.slot + ')' + NL + 'Total: ₹' + o.total + (v.reviewUrl ? NL + 'Review: ' + v.reviewUrl : ''));
         return `<div class="card">
           <div class="row space-between">
             <div>
@@ -734,7 +731,7 @@ Review: ' + v.reviewUrl : ''}`);
       if (!list.length) return toast('No orders');
       const rows = [['ID','Mode','Slot','Time','Sub','Disc','Tax','Total','Cash','UPI','Status','Phone']];
       list.forEach(o => rows.push([o.id,o.mode,o.slot,o.time,o.subtotal,o.discount||0,o.gst,o.total,o.cashPaid||0,o.upiPaid||0,o.status,o.phone||'']));
-      const blob = new Blob([rows.map(r => r.join(',')).join('\\n')], { type: 'text/csv' });
+      const blob = new Blob([rows.map(r => r.join(',')).join(String.fromCharCode(10))], { type: 'text/csv' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hynorq-${v.id}.csv`; a.click();
     }
 
@@ -907,7 +904,13 @@ Review: ' + v.reviewUrl : ''}`);
       };
     }
 
-    renderCustomer();
+    try {
+      renderCustomer();
+    } catch (err) {
+      console.error('Hynorq renderCustomer error:', err);
+      const g = document.getElementById('catalog-grid');
+      if (g) g.innerHTML = '<div class="card"><strong>Reloading menu...</strong> Please clear site data if this persists.</div>';
+    }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
     function fireWebhook(eventName, payload) {
