@@ -122,6 +122,14 @@
     body.theme-warm { background: #faf5ee; color: #1c1917; }
     body.theme-warm .card, body.theme-warm .menu-card, body.theme-warm .recent-strip, body.theme-warm footer { background: #fffdf9; border-color: #e7dec8; }
 
+  
+    footer.ft-auto { background: #fff; color: var(--muted); border-top: 1px solid var(--border); }
+    body.theme-dark footer.ft-auto { background: #111827; color: #cbd5e1; border-top-color: #1f2937; }
+    body.theme-warm footer.ft-auto { background: #fffdf9; color: #57534e; border-top-color: #e7dec8; }
+    footer.ft-dark { background: #0f172a !important; color: #e2e8f0 !important; border-top-color: #1e293b !important; }
+    footer.ft-light { background: #ffffff !important; color: #475569 !important; border-top-color: #e2e8f0 !important; }
+    footer.ft-accent { background: color-mix(in srgb, var(--accent) 14%, #0f172a) !important; color: #f8fafc !important; border-top-color: var(--accent) !important; }
+
   </style>
 </head>
 <body>
@@ -697,6 +705,12 @@ notify pgrst, 'reload schema';</pre>
             </div>
             <div class="row" style="margin-top:10px;">
               <button type="button" class="btn btn-teal" id="save-theme-btn">Apply &amp; Cloud Sync Theme</button>
+              <select id="adm-footer-theme" style="padding:7px 10px;border-radius:8px;font-size:0.82rem;">
+                <option value="auto">Footer: Follow Theme</option>
+                <option value="dark">Footer: Dark Slate</option>
+                <option value="light">Footer: Crisp White</option>
+                <option value="accent">Footer: Accent Tint</option>
+              </select>
               <button type="button" class="btn btn-outline" id="preview-platform-about-btn">Preview Popup</button>
             </div>
           </div>
@@ -849,7 +863,7 @@ notify pgrst, 'reload schema';</pre>
     </div>
   </div>
 
-  <footer>Powered by <strong id="ft-plat-name">Lokanadh Digital Services</strong> • <button type="button" id="open-platform-about-btn" style="background:none;border:none;color:#2563eb;font-weight:700;cursor:pointer;text-decoration:underline;">About Platform</button> • Support: <a id="ft-plat-phone" href="tel:7013094050">7013094050</a></footer>
+  <footer class="ft-auto">Powered by <strong id="ft-plat-name">Lokanadh Digital Services</strong> • <button type="button" id="open-platform-about-btn" style="background:none;border:none;color:#2563eb;font-weight:700;cursor:pointer;text-decoration:underline;">About Platform</button> • Support: <a id="ft-plat-phone" href="tel:7013094050">7013094050</a></footer>
 
   <script>
     const CATEGORIES = {
@@ -883,7 +897,7 @@ notify pgrst, 'reload schema';</pre>
         phone: '7013094050',
         email: 'support@hynorq.com',
         website: 'https://stamprivo-app.vercel.app',
-        version: 'V44',
+        version: 'V45',
         desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
       },
       globalCreds: { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' }
@@ -1468,7 +1482,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=44';
+      window.location.href = window.location.pathname + '?v=45';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
@@ -1862,6 +1876,51 @@ notify pgrst, 'reload schema';</pre>
         }
         logAudit(activeAdminRole, 'SNAPSHOT_PULLED', v.code);
         saveState(); populateShopSelectors(); renderCustomer();
+
+    // V45: Dedicated Footer Theme (Auto / Dark / Light / Accent) + Auto-Cloud Sync
+    function applyFooterTheme() {
+      const ft = document.querySelector('footer');
+      if (!ft) return;
+      const mode = (state.platformTheme && state.platformTheme.footerMode) || 'auto';
+      ft.classList.remove('ft-auto', 'ft-dark', 'ft-light', 'ft-accent');
+      ft.classList.add('ft-' + (['auto', 'dark', 'light', 'accent'].includes(mode) ? mode : 'auto'));
+      const sel = document.getElementById('adm-footer-theme');
+      if (sel) sel.value = mode;
+    }
+
+    const _origApplyThemeV45 = applyPlatformTheme;
+    applyPlatformTheme = function() {
+      _origApplyThemeV45();
+      applyFooterTheme();
+    };
+    applyFooterTheme();
+
+    document.getElementById('adm-footer-theme')?.addEventListener('change', (e) => {
+      const footerMode = e.target.value || 'auto';
+      state.platformTheme = Object.assign({ mode: 'light', accent: '#f97316' }, state.platformTheme, { footerMode });
+      logAudit(activeAdminRole || 'Admin', 'FOOTER_THEME_UPDATED', footerMode);
+      saveState();
+      applyFooterTheme();
+      toast('Footer theme: ' + footerMode.toUpperCase(), 'ok');
+    });
+
+    const _origSaveThemeBtnV45 = document.getElementById('save-theme-btn');
+    if (_origSaveThemeBtnV45) {
+      const freshBtn = _origSaveThemeBtnV45.cloneNode(true);
+      _origSaveThemeBtnV45.parentNode.replaceChild(freshBtn, _origSaveThemeBtnV45);
+      freshBtn.addEventListener('click', () => {
+        const mode = document.getElementById('adm-theme-mode')?.value || 'light';
+        const rawHex = (document.getElementById('adm-theme-hex')?.value || document.getElementById('adm-theme-color-picker')?.value || '#f97316').trim();
+        const accent = /^#[0-9a-fA-F]{6}$/.test(rawHex) ? rawHex.toLowerCase() : '#f97316';
+        const footerMode = document.getElementById('adm-footer-theme')?.value || (state.platformTheme && state.platformTheme.footerMode) || 'auto';
+        state.platformTheme = { mode, accent, footerMode };
+        logAudit(activeAdminRole || 'Admin', 'THEME_UPDATED', `${mode}/${accent}/footer:${footerMode}`);
+        saveState();
+        applyPlatformTheme();
+        toast(`Theme & footer saved (${mode} / ${accent} / ${footerMode})!`, 'ok');
+      });
+    }
+
 
     // V44: Custom Hex Color Picker & Live Accent Sync
     function syncAccentInputs(hex) {
