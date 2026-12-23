@@ -112,6 +112,16 @@
     .banner-venue { background: linear-gradient(135deg, #0b1120 0%, #1e293b 55%, #431407 100%); border-left: 5px solid #f97316; box-shadow: 0 10px 24px rgba(15,23,42,0.16); }
     .recent-strip { background: #fff; border: 1px solid #fed7aa; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     @media print { header, nav, .cart-bar, footer, .no-print, .toast { display: none !important; } }
+  
+    body.theme-dark { background: #0b1120; color: #e2e8f0; }
+    body.theme-dark .card, body.theme-dark .menu-card, body.theme-dark .recent-strip, body.theme-dark footer { background: #111827; border-color: #1f2937; color: #e2e8f0; }
+    body.theme-dark .stat-box { background: #0f172a; border-color: #1f2937; }
+    body.theme-dark .stat-box strong, body.theme-dark .menu-title { color: #f8fafc; }
+    body.theme-dark th { background: #0f172a; color: #cbd5e1; }
+    body.theme-dark input, body.theme-dark select, body.theme-dark textarea { background: #0f172a; color: #f8fafc; border-color: #334155; }
+    body.theme-warm { background: #faf5ee; color: #1c1917; }
+    body.theme-warm .card, body.theme-warm .menu-card, body.theme-warm .recent-strip, body.theme-warm footer { background: #fffdf9; border-color: #e7dec8; }
+
   </style>
 </head>
 <body>
@@ -136,6 +146,7 @@
       <button type="button" data-panel="executive" style="background:#0d9488;color:#fff;">🚀 Executive</button>
       <button type="button" data-panel="admin" style="background:#7c3aed;color:#fff;">🌐 Central OS</button>
       <button type="button" id="lang-toggle-btn" style="background:#0f766e;color:#fff;">EN / తె</button>
+      <button type="button" id="theme-cycle-btn" style="background:#1d4ed8;color:#fff;" title="Cycle Platform Theme">🎨 Theme</button>
       <button type="button" id="open-login-modal-btn" style="background:#f97316;color:#fff;">🔐 Role Login</button>
     </nav>
   </header>
@@ -658,6 +669,34 @@ notify pgrst, 'reload schema';</pre>
             <div class="field" style="margin-top:8px;"><label>About Platform Description</label><textarea id="adm-plat-desc" style="min-height:80px;"></textarea></div>
             <div class="row" style="margin-top:10px;">
               <button type="button" class="btn btn-purple" id="save-platform-about-btn">Save Platform About</button>
+              
+            <div class="form-grid" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+              <div class="field">
+                <label>Platform Theme Mode</label>
+                <select id="adm-theme-mode">
+                  <option value="light">Light Slate (Default)</option>
+                  <option value="dark">Dark Pro</option>
+                  <option value="warm">Warm Ivory</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Brand Accent Color (Preset / Custom Hex)</label>
+                <div class="row" style="gap:6px;flex-wrap:nowrap;">
+                  <select id="adm-theme-accent" style="flex:1;min-width:130px;">
+                    <option value="#f97316">Sunset Orange (#f97316)</option>
+                    <option value="#2563eb">Royal Blue (#2563eb)</option>
+                    <option value="#0d9488">Teal OS (#0d9488)</option>
+                    <option value="#7c3aed">Violet SaaS (#7c3aed)</option>
+                    <option value="#16a34a">Emerald (#16a34a)</option>
+                    <option value="custom">Custom Hex...</option>
+                  </select>
+                  <input id="adm-theme-color-picker" type="color" value="#f97316" title="Pick Custom Brand Color" style="width:44px;height:36px;padding:2px;border-radius:8px;cursor:pointer;" />
+                  <input id="adm-theme-hex" type="text" value="#f97316" maxlength="7" placeholder="#f97316" style="width:90px;font-family:monospace;text-transform:lowercase;" />
+                </div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button type="button" class="btn btn-teal" id="save-theme-btn">Apply &amp; Cloud Sync Theme</button>
               <button type="button" class="btn btn-outline" id="preview-platform-about-btn">Preview Popup</button>
             </div>
           </div>
@@ -844,7 +883,7 @@ notify pgrst, 'reload schema';</pre>
         phone: '7013094050',
         email: 'support@hynorq.com',
         website: 'https://stamprivo-app.vercel.app',
-        version: 'V42',
+        version: 'V44',
         desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
       },
       globalCreds: { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' }
@@ -1429,7 +1468,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=42';
+      window.location.href = window.location.pathname + '?v=44';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
@@ -1823,6 +1862,101 @@ notify pgrst, 'reload schema';</pre>
         }
         logAudit(activeAdminRole, 'SNAPSHOT_PULLED', v.code);
         saveState(); populateShopSelectors(); renderCustomer();
+
+    // V44: Custom Hex Color Picker & Live Accent Sync
+    function syncAccentInputs(hex) {
+      const clean = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex.toLowerCase() : '#f97316';
+      const pEl = document.getElementById('adm-theme-color-picker');
+      const hEl = document.getElementById('adm-theme-hex');
+      const sEl = document.getElementById('adm-theme-accent');
+      if (pEl) pEl.value = clean;
+      if (hEl) hEl.value = clean;
+      if (sEl) {
+        const hasOpt = Array.from(sEl.options).some(o => o.value.toLowerCase() === clean);
+        sEl.value = hasOpt ? clean : 'custom';
+      }
+      document.documentElement.style.setProperty('--accent', clean);
+    }
+
+    const _origApplyThemeV44 = applyPlatformTheme;
+    applyPlatformTheme = function() {
+      _origApplyThemeV44();
+      const th = state.platformTheme || { mode: 'light', accent: '#f97316' };
+      syncAccentInputs(th.accent || '#f97316');
+    };
+    applyPlatformTheme();
+
+    document.getElementById('adm-theme-accent')?.addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') syncAccentInputs(e.target.value);
+    });
+    document.getElementById('adm-theme-color-picker')?.addEventListener('input', (e) => {
+      syncAccentInputs(e.target.value);
+    });
+    document.getElementById('adm-theme-hex')?.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) syncAccentInputs(val);
+    });
+
+    // Override save-theme-btn to save the exact Hex color
+    const saveThemeBtnV44 = document.getElementById('save-theme-btn');
+    if (saveThemeBtnV44) {
+      const freshSaveTheme = saveThemeBtnV44.cloneNode(true);
+      saveThemeBtnV44.parentNode.replaceChild(freshSaveTheme, saveThemeBtnV44);
+      freshSaveTheme.addEventListener('click', () => {
+        const mode = document.getElementById('adm-theme-mode')?.value || 'light';
+        const rawHex = (document.getElementById('adm-theme-hex')?.value || document.getElementById('adm-theme-color-picker')?.value || '#f97316').trim();
+        const accent = /^#[0-9a-fA-F]{6}$/.test(rawHex) ? rawHex.toLowerCase() : '#f97316';
+        state.platformTheme = { mode, accent };
+        logAudit(activeAdminRole || 'Admin', 'THEME_UPDATED', `${mode}/${accent}`);
+        saveState();
+        applyPlatformTheme();
+        toast(`Theme saved (${mode} / ${accent}) & synced to cloud!`, 'ok');
+      });
+    }
+
+
+    // V43: Platform Theme Mode & Brand Accent (Persisted + Auto-Cloud Sync)
+    function applyPlatformTheme() {
+      const th = state.platformTheme || { mode: 'light', accent: '#f97316' };
+      document.body.classList.remove('theme-dark', 'theme-warm');
+      if (th.mode === 'dark') document.body.classList.add('theme-dark');
+      else if (th.mode === 'warm') document.body.classList.add('theme-warm');
+      document.documentElement.style.setProperty('--accent', th.accent || '#f97316');
+      const mSel = document.getElementById('adm-theme-mode');
+      const aSel = document.getElementById('adm-theme-accent');
+      if (mSel) mSel.value = th.mode || 'light';
+      if (aSel) aSel.value = th.accent || '#f97316';
+    }
+    applyPlatformTheme();
+
+    document.getElementById('save-theme-btn')?.addEventListener('click', () => {
+      const mode = document.getElementById('adm-theme-mode')?.value || 'light';
+      const accent = document.getElementById('adm-theme-accent')?.value || '#f97316';
+      state.platformTheme = { mode, accent };
+      logAudit(activeAdminRole || 'Admin', 'THEME_UPDATED', `${mode}/${accent}`);
+      saveState();
+      applyPlatformTheme();
+      toast('Platform theme updated & synced to cloud!', 'ok');
+    });
+
+    document.getElementById('theme-cycle-btn')?.addEventListener('click', () => {
+      const order = ['light', 'dark', 'warm'];
+      const cur = (state.platformTheme && state.platformTheme.mode) || 'light';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      state.platformTheme = Object.assign({ accent: '#f97316' }, state.platformTheme, { mode: next });
+      saveState();
+      applyPlatformTheme();
+      toast('Theme: ' + next.toUpperCase(), 'ok');
+    });
+
+    // Include platformTheme in cloud snapshot build & pull
+    const _origBuildSnapV43 = buildFullSnapshotPayload;
+    buildFullSnapshotPayload = function() {
+      const p = _origBuildSnapV43();
+      p.snapshot.platformTheme = state.platformTheme || { mode: 'light', accent: '#f97316' };
+      return p;
+    };
+
 
     // V42: Last Pulled Badge, Manager Edit Parity, Bulk Tools, Offline Retry Diagnostics
     let _lastPulledAt = '';
