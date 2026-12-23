@@ -156,6 +156,75 @@
       }
     }
 
+  
+    /* V48: Mobile banner-venue no-clip & Quick Add-ons spacing */
+    @media (max-width: 720px) {
+      .banner-venue {
+        padding: 12px;
+        overflow: visible;
+      }
+      .banner-venue .row.space-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .banner-venue .row {
+        gap: 6px;
+      }
+      .banner-venue select {
+        width: 100%;
+        min-width: 0 !important;
+      }
+      #cust-venue-name {
+        font-size: 1.1rem !important;
+        line-height: 1.25;
+        word-break: break-word;
+      }
+      #combo-upsell-strip {
+        padding: 12px !important;
+      }
+      #combo-upsell-list {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      #combo-upsell-list .stepper {
+        width: 100%;
+        justify-content: space-between;
+        padding: 8px 10px !important;
+        gap: 8px !important;
+      }
+    }
+
+  
+    /* V49: Guaranteed Dark / Warm / Light Theme Switching */
+    body.theme-dark, body.theme-dark main { background: #0b1120 !important; color: #e2e8f0 !important; }
+    body.theme-dark .card, body.theme-dark .menu-card, body.theme-dark .recent-strip, body.theme-dark .modal-backdrop > .card {
+      background: #111827 !important; border-color: #1f2937 !important; color: #e2e8f0 !important;
+    }
+    body.theme-dark .stat-box { background: #0f172a !important; border-color: #1f2937 !important; }
+    body.theme-dark .stat-box strong, body.theme-dark .menu-title, body.theme-dark h2, body.theme-dark h3, body.theme-dark h4 { color: #f8fafc !important; }
+    body.theme-dark .menu-desc, body.theme-dark .field label { color: #cbd5e1 !important; }
+    body.theme-dark th { background: #0f172a !important; color: #cbd5e1 !important; border-bottom-color: #1f2937 !important; }
+    body.theme-dark td { border-bottom-color: #1f2937 !important; }
+    body.theme-dark input, body.theme-dark select, body.theme-dark textarea {
+      background: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important;
+    }
+    body.theme-dark .chip { background: #1e293b !important; color: #e2e8f0 !important; }
+    body.theme-dark .chip.active { background: var(--accent) !important; color: #fff !important; }
+    body.theme-dark .btn-outline { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+    body.theme-dark .stepper { background: #1e293b !important; border-color: #334155 !important; }
+
+    body.theme-warm, body.theme-warm main { background: #faf5ee !important; color: #1c1917 !important; }
+    body.theme-warm .card, body.theme-warm .menu-card, body.theme-warm .recent-strip, body.theme-warm .modal-backdrop > .card {
+      background: #fffdf9 !important; border-color: #e7dec8 !important; color: #1c1917 !important;
+    }
+    body.theme-warm .stat-box { background: #fdf8ef !important; border-color: #e7dec8 !important; }
+    body.theme-warm th { background: #f5efe4 !important; color: #44403c !important; }
+    body.theme-warm input, body.theme-warm select, body.theme-warm textarea {
+      background: #fffdf9 !important; color: #1c1917 !important; border-color: #d6cbb5 !important;
+    }
+
   </style>
 </head>
 <body>
@@ -923,7 +992,7 @@ notify pgrst, 'reload schema';</pre>
         phone: '7013094050',
         email: 'support@hynorq.com',
         website: 'https://stamprivo-app.vercel.app',
-        version: 'V47',
+        version: 'V49',
         desc: 'Hynorq Universal is a fast, cloud-ready multi-tenant QR ordering, KDS, Cashier, Udhaar ledger and POS operating system built for restaurants, cafes, retail stores and local businesses.'
       },
       globalCreds: { execPin: '5555', adminPin: '9999', platOwnerId: 'PLAT_OWN', platOwnerPin: '8888', platManagerId: 'PLAT_MGR', platManagerPin: '7777' }
@@ -1508,7 +1577,7 @@ notify pgrst, 'reload schema';</pre>
           await Promise.all(keys.map(k => caches.delete(k)));
         }
       } catch (e) {}
-      window.location.href = window.location.pathname + '?v=47';
+      window.location.href = window.location.pathname + '?v=49';
     });
     document.getElementById('clear-audit-btn').addEventListener('click', ()=>{ state.auditLogs=[]; saveState(); renderAdmin(); });
 
@@ -1902,6 +1971,65 @@ notify pgrst, 'reload schema';</pre>
         }
         logAudit(activeAdminRole, 'SNAPSHOT_PULLED', v.code);
         saveState(); populateShopSelectors(); renderCustomer();
+
+    // V49: Deterministic Theme Cycle & Cloud Persistence Fix
+    function getStoredThemeV49() {
+      try {
+        const localTh = JSON.parse(localStorage.getItem('hynorq_theme_v49') || 'null');
+        if (localTh && localTh.mode) return localTh;
+      } catch (e) {}
+      return Object.assign({ mode: 'light', accent: '#f97316', footerMode: 'auto' }, state.platformTheme || {});
+    }
+
+    function applyPlatformThemeV49(th) {
+      const cfg = Object.assign({ mode: 'light', accent: '#f97316', footerMode: 'auto' }, th || {});
+      state.platformTheme = cfg;
+      try { localStorage.setItem('hynorq_theme_v49', JSON.stringify(cfg)); } catch (e) {}
+      document.body.classList.remove('theme-dark', 'theme-warm');
+      if (cfg.mode === 'dark') document.body.classList.add('theme-dark');
+      else if (cfg.mode === 'warm') document.body.classList.add('theme-warm');
+      document.documentElement.style.setProperty('--accent', cfg.accent || '#f97316');
+      const mSel = document.getElementById('adm-theme-mode');
+      const fSel = document.getElementById('adm-footer-theme');
+      if (mSel) mSel.value = cfg.mode;
+      if (fSel) fSel.value = cfg.footerMode || 'auto';
+      if (typeof syncAccentInputs === 'function') syncAccentInputs(cfg.accent || '#f97316');
+      if (typeof applyFooterTheme === 'function') applyFooterTheme();
+      const cyc = document.getElementById('theme-cycle-btn');
+      if (cyc) cyc.textContent = cfg.mode === 'dark' ? '🌙 Dark' : (cfg.mode === 'warm' ? '☀️ Warm' : '🎨 Light');
+    }
+
+    const themeBtnV49 = document.getElementById('theme-cycle-btn');
+    if (themeBtnV49) {
+      const freshThemeBtn = themeBtnV49.cloneNode(true);
+      themeBtnV49.parentNode.replaceChild(freshThemeBtn, themeBtnV49);
+      freshThemeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const order = ['light', 'dark', 'warm'];
+        const cur = (state.platformTheme && state.platformTheme.mode) || 'light';
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        const nextCfg = Object.assign({ accent: '#f97316', footerMode: 'auto' }, state.platformTheme, { mode: next });
+        applyPlatformThemeV49(nextCfg);
+        if (typeof logAudit === 'function') logAudit('UI', 'THEME_CYCLE', next);
+        saveState();
+        toast('Theme: ' + next.toUpperCase(), 'ok');
+      });
+    }
+
+    // Keep local theme choice intact when pulling cloud snapshot if user recently cycled
+    const _origPullSnapV49 = typeof pullFullSnapshotFromCloud === 'function' ? pullFullSnapshotFromCloud : null;
+    if (_origPullSnapV49) {
+      pullFullSnapshotFromCloud = function(silent) {
+        const keepTh = getStoredThemeV49();
+        const res = _origPullSnapV49(silent);
+        applyPlatformThemeV49(keepTh);
+        return res;
+      };
+    }
+
+    applyPlatformThemeV49(getStoredThemeV49());
+
 
     // V47: Preset Photo Map & Storage Guard for Menu Images
     const ITEM_PHOTO_PRESETS = {
